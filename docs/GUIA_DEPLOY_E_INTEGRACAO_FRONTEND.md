@@ -62,8 +62,11 @@ Rotas usadas pelo front e autenticação esperada:
 | Pacientes | GET /api/patients | ADMIN/USER | { content: [...] } |
 | Serviços | GET /api/services | ADMIN/USER | { content: [...] } |
 | Profissionais | GET /api/professionals?serviceId=<uuid> | ADMIN/USER | { content: [...] } |
-| Pacientes legados | GET /patient/list?page=0&size=5&name=... | ADMIN/USER | content, page, size, totalElements, totalPages, last |
+| Pacientes legados | GET /patient/list?page=0&size=5&name=...&unitId=...&status=ATIVO | ADMIN/USER | content, page, size, totalElements, totalPages, last |
 | Criar paciente | POST /patient/save | ADMIN/USER | Paciente criado; unitIds é obrigatório |
+| Detalhe de paciente | GET /patient/<uuid> | ADMIN/USER | Paciente no escopo autorizado |
+| Editar paciente | PATCH /patient/<uuid> | ADMIN | Nome e unitIds atualizados |
+| Ativar/inativar paciente | PATCH /patient/<uuid>/status | ADMIN | Paciente com status ATIVO/INATIVO |
 | Criar agenda | POST /api/appointments | ADMIN/USER | Appointment com status AGENDADO |
 | Listar agenda | GET /api/appointments?from=<instant>&to=<instant> | ADMIN/USER | { content: [...] } |
 | Agenda por unidade | GET /api/appointments?unitId=<uuid>&from=<instant>&to=<instant> | ADMIN/USER | { content: [...] } |
@@ -89,6 +92,23 @@ Corpos mínimos:
   "unitIds": ["<uuid-da-unidade>"]
 }
 ~~~
+
+~~~json
+// PATCH /patient/<uuid>
+{
+  "name": "Paciente atualizado",
+  "unitIds": ["<uuid-da-unidade>"]
+}
+~~~
+
+~~~json
+// PATCH /patient/<uuid>/status
+{ "active": false }
+~~~
+
+Pacientes não possuem exclusão física. A inativação preserva o registro e os
+vínculos necessários para histórico; `status` aceita somente `ATIVO` e
+`INATIVO`.
 
 ~~~json
 // POST /api/appointments

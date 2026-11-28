@@ -1,0 +1,123 @@
+{
+  "info": {
+    "_postman_id": "4d3e57aa-bb5b-47c7-9878-5e7f42fd0a10",
+    "name": "Agendamento Smart - CRUD de pacientes",
+    "description": "Listagem filtrável, detalhe, edição e alteração de situação de pacientes. Não há exclusão física.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.variables.get('token');",
+          "if (token) {",
+          "    pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token });",
+          "} else {",
+          "    pm.request.headers.remove('Authorization');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientId",
+      "value": "00000000-0000-4000-8000-000000000000",
+      "type": "string"
+    },
+    {
+      "key": "unitId",
+      "value": "00000000-0000-4000-8000-000000000001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Listar pacientes com filtros",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/patient/list?page=0&size=5&name=&unitId={{unitId}}&status=ATIVO",
+          "host": ["{{baseUrl}}"],
+          "path": ["patient", "list"],
+          "query": [
+            {"key": "page", "value": "0"},
+            {"key": "size", "value": "5"},
+            {"key": "name", "value": ""},
+            {"key": "unitId", "value": "{{unitId}}"},
+            {"key": "status", "value": "ATIVO"}
+          ]
+        },
+        "description": "ADMIN pode informar unidade própria; USER/BASIC permanece limitado à unidade associada."
+      },
+      "response": []
+    },
+    {
+      "name": "Detalhar paciente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/patient/{{patientId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["patient", "{{patientId}}"]
+        },
+        "description": "Retorna o paciente somente no escopo autorizado."
+      },
+      "response": []
+    },
+    {
+      "name": "Editar paciente (ADMIN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Paciente atualizado\",\n  \"unitIds\": [\"{{unitId}}\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/patient/{{patientId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["patient", "{{patientId}}"]
+        },
+        "description": "Atualiza nome e unidades. A clínica, código e data de criação são preservados."
+      },
+      "response": []
+    },
+    {
+      "name": "Inativar paciente (ADMIN)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/patient/{{patientId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["patient", "{{patientId}}", "status"]
+        },
+        "description": "Altera a situação para INATIVO sem remover o paciente ou seus vínculos."
+      },
+      "response": []
+    }
+  ]
+}

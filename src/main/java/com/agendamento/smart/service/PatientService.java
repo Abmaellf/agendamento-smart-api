@@ -5,6 +5,8 @@ import com.agendamento.smart.controller.exception.PatientAlreadyExistsException;
 import com.agendamento.smart.dtos.PageResponseDTO;
 import com.agendamento.smart.dtos.patient.PatientRequestDTO;
 import com.agendamento.smart.dtos.patient.PatientResponseDTO;
+import com.agendamento.smart.dtos.patient.PatientStatusRequestDTO;
+import com.agendamento.smart.dtos.patient.PatientUpdateDTO;
 import com.agendamento.smart.mapper.PatientMapper;
 import com.agendamento.smart.model.clinic.Clinic;
 import com.agendamento.smart.model.patient.Patient;
@@ -42,23 +44,33 @@ public class PatientService implements PatientServiceInt {
     public PageResponseDTO<PatientResponseDTO> findAllPatient(
             Pageable pageable,
             String name,
+            UUID requestedUnitId,
+            String status,
             Authentication authentication) {
         User user = authenticatedUser(authentication);
         UUID clinicId = authenticatedClinicId(user);
         String normalizedName = normalizeNameFilter(name);
+        Boolean active = normalizeStatus(status);
+        UUID unitId = resolveListUnitId(user, requestedUnitId);
 
-        Page<Patient> patientPage = unitScopeService.isAdmin(user)
-                ? patientRepository.findPageByClinicIdAndName(
+        Page<Patient> patientPage = patientRepository.findPageByClinicIdAndFilters(
                 clinicId,
-                normalizedName,
-                pageable)
-                : patientRepository.findPageByClinicIdAndUnitIdAndName(
-                clinicId,
-                unitScopeService.requireSingleAllowedUnitId(user),
+                unitId,
+                active,
                 normalizedName,
                 pageable);
 
         return PageResponseDTO.from(patientPage.map(patientMapper::toDto));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PatientResponseDTO findById(
+            UUID id,
+            Authentication authentication) {
+        User user = authenticatedUser(authentication);
+        Patient patient = findReadablePatient(id, user);
+        return patientMapper.toDto(patient);
     }
 
     @Override
@@ -98,6 +110,44 @@ public class PatientService implements PatientServiceInt {
         return patientMapper.toDto(persisted);
     }
 
+    @Override
+    @Transactional
+    public PatientResponseDTO update(
+            UUID id,
+            PatientUpdateDTO dto,
+            Authentication authentication) {
+        User principal = authenticatedUser(authentication);
+        requireAdmin(principal);
+        Patient patient = findAdminPatient(id, principal);
+        String normalizedName = normalizePatientName(dto.name());
+        LinkedHashSet<UUID> requestedUnitIds = requestedUnitIds(dto.unitIds());
+        List<ClinicUnit> units = findUnits(principal, requestedUnitIds);
+
+        patientRepository.findByName(normalizedName)
+                .filter(existing -> !existing.getId().equals(id))
+                .ifPresent(existing -> {
+                    throw new PatientAlreadyExistsException(
+                            "Já existe um paciente com esse nome.");
+                });
+
+        patient.setName(normalizedName);
+        patient.setUnits(new LinkedHashSet<>(units));
+        return patientMapper.toDto(patientRepository.saveAndFlush(patient));
+    }
+
+    @Override
+    @Transactional
+    public PatientResponseDTO updateStatus(
+            UUID id,
+            PatientStatusRequestDTO dto,
+            Authentication authentication) {
+        User principal = authenticatedUser(authentication);
+        requireAdmin(principal);
+        Patient patient = findAdminPatient(id, principal);
+        patient.setActive(dto.active());
+        return patientMapper.toDto(patientRepository.saveAndFlush(patient));
+    }
+
     private User authenticatedUser(Authentication authentication) {
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof User user)) {
@@ -117,16 +167,94 @@ public class PatientService implements PatientServiceInt {
     }
 
     private LinkedHashSet<UUID> requestedUnitIds(PatientRequestDTO dto) {
-        if (dto.unitIds() == null
-                || dto.unitIds().isEmpty()
-                || dto.unitIds().stream().anyMatch(Objects::isNull)) {
+        return requestedUnitIds(dto.unitIds());
+    }
+
+    private LinkedHashSet<UUID> requestedUnitIds(List<UUID> unitIds) {
+        if (unitIds == null
+                || unitIds.isEmpty()
+                || unitIds.stream().anyMatch(Objects::isNull)) {
             throw new DomainException(
                     "VALIDATION_ERROR",
                     "Informe pelo menos uma unidade válida.",
                     HttpStatus.BAD_REQUEST);
         }
 
-        return new LinkedHashSet<>(dto.unitIds());
+        return new LinkedHashSet<>(unitIds);
+    }
+
+    private UUID resolveListUnitId(User user, UUID requestedUnitId) {
+        if (unitScopeService.isAdmin(user)) {
+            if (requestedUnitId != null) {
+                unitRepository.findByIdAndClinicId(
+                                requestedUnitId,
+                                user.getClinic().getId())
+                        .orElseThrow(DomainException::tenantResourceNotFound);
+            }
+            return requestedUnitId;
+        }
+
+        UUID allowedUnitId = unitScopeService.requireSingleAllowedUnitId(user);
+        if (requestedUnitId != null && !requestedUnitId.equals(allowedUnitId)) {
+            throw DomainException.tenantResourceNotFound();
+        }
+        return allowedUnitId;
+    }
+
+    private Boolean normalizeStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        return switch (status.trim().toUpperCase(Locale.ROOT)) {
+            case "ATIVO" -> true;
+            case "INATIVO" -> false;
+            default -> throw new DomainException(
+                    "PATIENT_STATUS_INVALID",
+                    "A situação deve ser ATIVO ou INATIVO.",
+                    HttpStatus.BAD_REQUEST);
+        };
+    }
+
+    private Patient findReadablePatient(UUID id, User user) {
+        UUID clinicId = authenticatedClinicId(user);
+        if (unitScopeService.isAdmin(user)) {
+            return patientRepository.findByIdAndClinicIdWithUnits(id, clinicId)
+                    .orElseThrow(DomainException::tenantResourceNotFound);
+        }
+
+        return patientRepository.findByIdAndClinicIdAndUnitIdWithUnits(
+                        id,
+                        clinicId,
+                        unitScopeService.requireSingleAllowedUnitId(user))
+                .orElseThrow(DomainException::tenantResourceNotFound);
+    }
+
+    private Patient findAdminPatient(UUID id, User user) {
+        return patientRepository.findByIdAndClinicIdWithUnits(
+                        id,
+                        authenticatedClinicId(user))
+                .orElseThrow(DomainException::tenantResourceNotFound);
+    }
+
+    private List<ClinicUnit> findUnits(
+            User user,
+            LinkedHashSet<UUID> requestedUnitIds) {
+        List<ClinicUnit> units = unitRepository.findAllByClinicIdAndIdIn(
+                authenticatedClinicId(user),
+                requestedUnitIds);
+        if (units.size() != requestedUnitIds.size()) {
+            throw DomainException.tenantResourceNotFound();
+        }
+        return units;
+    }
+
+    private void requireAdmin(User user) {
+        if (!unitScopeService.isAdmin(user)) {
+            throw new DomainException(
+                    "PATIENT_FORBIDDEN",
+                    "Somente administradores podem editar pacientes.",
+                    HttpStatus.FORBIDDEN);
+        }
     }
 
     private void validateClinicId(

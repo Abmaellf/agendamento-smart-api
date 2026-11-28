@@ -17,35 +17,12 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     @Query(
             value = """
-                    select p
-                    from Patient p
-                    where p.clinic.id = :clinicId
-                      and (
-                         cast(:name as string) is null
-                        or lower(p.name) like lower(concat('%', cast(:name as text), '%'))
-                      )
-                    """,
-            countQuery = """
-                    select count(p)
-                    from Patient p
-                    where p.clinic.id = :clinicId
-                      and (
-                         cast(:name as string) is null
-                        or lower(p.name) like lower(concat('%', cast(:name as text), '%'))
-                      )
-                    """)
-    Page<Patient> findPageByClinicIdAndName(
-            @Param("clinicId") UUID clinicId,
-            @Param("name") String name,
-            Pageable pageable);
-
-    @Query(
-            value = """
                     select distinct p
                     from Patient p
-                    join p.units unit
+                    left join p.units unit
                     where p.clinic.id = :clinicId
-                      and unit.id = :unitId
+                      and (:unitId is null or unit.id = :unitId)
+                      and (:active is null or p.active = :active)
                       and (
                          cast(:name as string) is null
                         or lower(p.name) like lower(concat('%', cast(:name as text), '%'))
@@ -54,17 +31,19 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             countQuery = """
                     select count(distinct p.id)
                     from Patient p
-                    join p.units unit
+                    left join p.units unit
                     where p.clinic.id = :clinicId
-                      and unit.id = :unitId
+                      and (:unitId is null or unit.id = :unitId)
+                      and (:active is null or p.active = :active)
                       and (
                          cast(:name as string) is null
                         or lower(p.name) like lower(concat('%', cast(:name as text), '%'))
                       )
                     """)
-    Page<Patient> findPageByClinicIdAndUnitIdAndName(
+    Page<Patient> findPageByClinicIdAndFilters(
             @Param("clinicId") UUID clinicId,
             @Param("unitId") UUID unitId,
+            @Param("active") Boolean active,
             @Param("name") String name,
             Pageable pageable);
 
@@ -98,6 +77,19 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
     Optional<Patient> findByIdAndClinicIdWithUnits(
             @Param("id") UUID id,
             @Param("clinicId") UUID clinicId);
+
+    @Query("""
+            select distinct p
+            from Patient p
+            join fetch p.units unit
+            where p.id = :id
+              and p.clinic.id = :clinicId
+              and unit.id = :unitId
+            """)
+    Optional<Patient> findByIdAndClinicIdAndUnitIdWithUnits(
+            @Param("id") UUID id,
+            @Param("clinicId") UUID clinicId,
+            @Param("unitId") UUID unitId);
 
     @Query("""
             select distinct p

@@ -149,11 +149,15 @@ class BasicUnitScopeIntegrationTest extends PostgresIntegrationTestSupport {
                 .andExpect(jsonPath("$.content[0].name").value("Profissional Filial"));
 
         mockMvc.perform(get("/patient/list")
-                        .header("Authorization", bearerToken(basicToken))
-                        .param("unitId", registration.unitId().toString()))
+                        .header("Authorization", bearerToken(basicToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].id").value(branchPatient.getId().toString()));
+
+        mockMvc.perform(get("/patient/list")
+                        .header("Authorization", bearerToken(basicToken))
+                        .param("unitId", registration.unitId().toString()))
+                .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/patient/list"))
                 .andExpect(status().isForbidden());

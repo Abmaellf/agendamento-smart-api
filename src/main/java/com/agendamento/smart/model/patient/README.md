@@ -7,7 +7,7 @@ Representar um paciente pertencente a uma clínica.
 ## Responsabilidades principais
 
 - Mapear a tabela `PATIENT`.
-- Manter UUID, código único, nome e data de criação.
+- Manter UUID, código único, nome, situação ativa/inativa e data de criação.
 - Exigir associação `ManyToOne` com clínica.
 - Participar da geração automática de código.
 
@@ -17,6 +17,7 @@ Representar um paciente pertencente a uma clínica.
 - UUID gerado pelo provedor JPA.
 - Timestamp de criação pelo Hibernate.
 - Código atribuído pelo `CodeGeneratorListener`.
+- Situação persistida em `active`, com registros existentes migrados como ativos.
 
 ## Dependências internas e externas
 
