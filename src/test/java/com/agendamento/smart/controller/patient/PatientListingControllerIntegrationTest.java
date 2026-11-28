@@ -73,7 +73,7 @@ class PatientListingControllerIntegrationTest
                 .andExpect(jsonPath("$.last").value(false))
                 .andExpect(jsonPath("$.content[0].code").isNumber())
                 .andExpect(jsonPath("$.content[0].createdAt").isNotEmpty())
-                .andExpect(jsonPath("$.content[0].status").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].status").value("ATIVO"))
                 .andExpect(jsonPath("$.content[0].principalService")
                         .value(nullValue()));
 
@@ -105,6 +105,67 @@ class PatientListingControllerIntegrationTest
                 .andExpect(jsonPath("$.content[0].name")
                         .value("ANA OLIVEIRA"))
                 .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void adminFiltersByUnitAndStatusWithDistinctPagination() throws Exception {
+        Context context = clinic("unit-status-filter");
+        ClinicUnit matrix = matrix(context);
+        ClinicUnit branch = branch(context, "Filial Status");
+
+        Patient activeInBothUnits = patient(
+                context,
+                matrix,
+                "PACIENTE DUAS UNIDADES");
+        activeInBothUnits.getUnits().add(branch);
+        patientRepository.saveAndFlush(activeInBothUnits);
+
+        Patient inactiveInBranch = patient(
+                context,
+                branch,
+                "PACIENTE INATIVO");
+        inactiveInBranch.setActive(false);
+        patientRepository.saveAndFlush(inactiveInBranch);
+
+        Context foreign = clinic("unit-status-foreign");
+        ClinicUnit foreignUnit = matrix(foreign);
+        patient(foreign, foreignUnit, "PACIENTE DE OUTRA CLINICA");
+
+        mockMvc.perform(get("/patient/list")
+                        .header("Authorization", bearer(context.admin()))
+                        .param("unitId", branch.getId().toString())
+                        .param("status", "ATIVO")
+                        .param("page", "0")
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id")
+                        .value(activeInBothUnits.getId().toString()))
+                .andExpect(jsonPath("$.content[0].status").value("ATIVO"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+
+        mockMvc.perform(get("/patient/list")
+                        .header("Authorization", bearer(context.admin()))
+                        .param("unitId", branch.getId().toString())
+                        .param("status", "INATIVO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id")
+                        .value(inactiveInBranch.getId().toString()))
+                .andExpect(jsonPath("$.content[0].status").value("INATIVO"));
+    }
+
+    @Test
+    void rejectsUnknownPatientStatusFilter() throws Exception {
+        Context context = clinic("invalid-status-filter");
+
+        mockMvc.perform(get("/patient/list")
+                        .header("Authorization", bearer(context.admin()))
+                        .param("status", "EM_ATENDIMENTO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("PATIENT_STATUS_INVALID"));
     }
 
     @Test
@@ -148,6 +209,23 @@ class PatientListingControllerIntegrationTest
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(0)))
                 .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void basicCannotExpandPatientUnitFilter() throws Exception {
+        Context context = clinic("basic-unit-parameter");
+        ClinicUnit matrix = matrix(context);
+        ClinicUnit branch = branch(context, "Filial Restrita");
+        User basic = basic(context, branch, "unit-parameter");
+        patient(context, matrix, "PACIENTE MATRIZ RESTRITO");
+        patient(context, branch, "PACIENTE FILIAL RESTRITO");
+
+        mockMvc.perform(get("/patient/list")
+                        .header("Authorization", bearer(basic))
+                        .param("unitId", matrix.getId().toString()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code")
+                        .value("TENANT_RESOURCE_NOT_FOUND"));
     }
 
     @Test

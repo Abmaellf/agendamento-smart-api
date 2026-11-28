@@ -23,6 +23,7 @@ public interface PatientMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "code", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "active", ignore = true)
     Patient toEntity(PatientRequestDTO dto);
 
     /**
@@ -49,6 +50,10 @@ public interface PatientMapper {
                 ? null
                 : entity.getClinic().getId();
 
+        String resolvedStatus = status != null
+                ? status
+                : (entity.isActive() ? "ATIVO" : "INATIVO");
+
         return new PatientResponseDTO(
                 entity.getId(),
                 entity.getCode(),
@@ -56,7 +61,7 @@ public interface PatientMapper {
                 clinicId,
                 unitIds(entity),
                 entity.getCreatedAt(),
-                status,
+                resolvedStatus,
                 principalService
         );
     }

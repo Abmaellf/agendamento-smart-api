@@ -7,11 +7,14 @@ Definir os contratos HTTP mínimos para cadastro e retorno de pacientes.
 ## Responsabilidades principais
 
 - Receber nome e um ou mais UUIDs de unidades.
-- Retornar UUID, nome, UUID da clínica derivada da sessão e UUIDs das unidades.
+- Retornar UUID, código, nome, UUID da clínica derivada da sessão, UUIDs das
+  unidades, data de criação e situação `ATIVO`/`INATIVO`.
 
 ## Funcionalidades existentes
 
 - `PatientRequestDTO` para criação.
+- `PatientUpdateDTO` para edição administrativa de nome e unidades.
+- `PatientStatusRequestDTO` para ativação/inativação administrativa.
 - `PatientResponseDTO` para criação e listagem.
 
 ## Dependências internas e externas
@@ -30,11 +33,13 @@ Definir os contratos HTTP mínimos para cadastro e retorno de pacientes.
 
 ## Fluxos de entrada
 
-JSON -> `PatientRequestDTO` -> serviço com clínica autenticada -> entidade e vínculos de unidade; entidade -> `PatientResponseDTO` -> JSON.
+JSON -> DTO de entrada -> serviço com clínica autenticada -> entidade e vínculos de unidade; entidade -> `PatientResponseDTO` -> JSON.
 
 ## Arquivos críticos
 
 - `PatientRequestDTO.java`.
+- `PatientUpdateDTO.java`.
+- `PatientStatusRequestDTO.java`.
 - `PatientResponseDTO.java`.
 
 ## Regras implementadas
@@ -43,6 +48,7 @@ JSON -> `PatientRequestDTO` -> serviço com clínica autenticada -> entidade e v
 - `unitIds` é obrigatório e contém uma ou várias unidades da mesma clínica.
 - Um paciente pertence a uma única clínica e pode pertencer a várias unidades dela.
 - O nome é normalizado em maiúsculas e permanece único globalmente por compatibilidade.
+- `status` é derivado de `Patient.active` e não representa `EM_ATENDIMENTO`.
 
 ## Observações técnicas e débitos identificados
 

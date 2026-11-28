@@ -163,7 +163,7 @@ Exemplo com duas unidades, correspondente ao teste HTTP:
 }
 ```
 
-Resposta `200 OK`:
+Resposta `201 Created`:
 
 ```json
 {
@@ -188,3 +188,56 @@ Erros relevantes:
 | `403` | `CLINIC_ACCESS_DENIED` | `clinicId` legado diverge da clínica autenticada |
 | `404` | `TENANT_RESOURCE_NOT_FOUND` | alguma unidade não pertence à clínica autenticada |
 | `409` | `PATIENT_ALREADY_EXISTS` | nome de paciente já utilizado |
+
+### `GET /patient/list`
+
+Exige autenticação e retorna `content`, `page`, `size`, `totalElements`,
+`totalPages` e `last`. Aceita os filtros opcionais `name`, `unitId` e `status`.
+`status` deve ser `ATIVO` ou `INATIVO`; sem esse filtro, as duas situações são
+retornadas.
+
+`ADMIN` pode consultar a própria clínica e filtrar uma unidade pertencente a
+ela. `USER`/`BASIC` permanece limitado à unidade associada, mesmo que envie
+outro `unitId`; uma unidade divergente não amplia o resultado e é rejeitada no
+escopo autorizado.
+
+Exemplo:
+
+```text
+GET /patient/list?page=0&size=5&name=ana&unitId=<uuid>&status=ATIVO
+```
+
+### `GET /patient/{id}`
+
+Retorna `id`, `code`, `name`, `clinicId`, `unitIds`, `createdAt` e `status` do
+paciente quando ele pertence ao escopo autorizado. `ADMIN` acessa pacientes da
+própria clínica; `USER`/`BASIC` somente pacientes vinculados à unidade
+associada.
+
+### `PATCH /patient/{id}`
+
+Operação exclusiva de `ADMIN`. Atualiza nome e unidades vinculadas:
+
+```json
+{
+  "name": "Paciente atualizado",
+  "unitIds": ["<uuid-da-unidade>"]
+}
+```
+
+A clínica é derivada da sessão. `id`, `code`, `createdAt` e a clínica não são
+alterados. Nome duplicado, payload inválido ou unidade de outra clínica são
+rejeitados sem persistência parcial.
+
+### `PATCH /patient/{id}/status`
+
+Operação exclusiva de `ADMIN` para alterar somente a situação:
+
+```json
+{
+  "active": false
+}
+```
+
+A resposta informa `status: "INATIVO"` ou `status: "ATIVO"`. A operação não
+remove o paciente nem seus vínculos; não existe `DELETE /patient/{id}`.

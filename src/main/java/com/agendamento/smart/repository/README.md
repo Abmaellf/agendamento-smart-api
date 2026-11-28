@@ -8,7 +8,7 @@ Definir a porta concreta de persistência Spring Data JPA para clínicas, usuár
 
 - CRUD por UUID para todas as entidades.
 - Busca de usuário por login e paciente por nome.
-- Paginação de pacientes.
+- Paginação filtrável de pacientes por clínica, unidade, nome e situação.
 - Consulta do maior código de clínica/paciente.
 - Busca case-insensitive de usuário por login.
 
@@ -18,6 +18,8 @@ Definir a porta concreta de persistência Spring Data JPA para clínicas, usuár
 - Queries derivadas e JPQL; não há mais conversão binária de UUID em query nativa.
 
 `ServicePackageRepository` consulta definições exclusivamente por clínica (`findByIdAndClinicId` e `findAllByClinicIdOrderByNameAsc`). O serviço aplica os filtros opcionais de unidade, serviço, situação, quantidade de sessões e nome depois dessa restrição obrigatória de escopo. Não existe operação de exclusão física.
+
+`PatientRepository.findPageByClinicIdAndFilters` aplica os predicados de clínica, unidade, nome e `active` antes do mapeamento e conta IDs distintos quando o paciente possui múltiplos vínculos.
 
 ## Dependências internas e externas
 

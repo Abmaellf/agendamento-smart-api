@@ -76,7 +76,7 @@ class PatientRegistrationControllerIntegrationTest
                 .andExpect(jsonPath("$.unitIds[0]").value(
                         context.registration().unitId().toString()))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
-                .andExpect(jsonPath("$.status").value(nullValue()))
+                .andExpect(jsonPath("$.status").value("ATIVO"))
                 .andExpect(jsonPath("$.principalService").value(nullValue()))
                 .andReturn()
                 .getResponse()
