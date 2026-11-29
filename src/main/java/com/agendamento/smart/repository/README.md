@@ -17,6 +17,12 @@ Definir a porta concreta de persistência Spring Data JPA para clínicas, usuár
 - `ClinicRepository`, `UserRepository`, `PatientRepository` e `AppointmentRepository`.
 - Queries derivadas e JPQL; não há mais conversão binária de UUID em query nativa.
 
+`ServiceOfferingRepository.findPageByClinicIdAndFilters` aplica a clínica antes
+dos filtros administrativos de nome, duração e capacidade. Consultas de
+duplicidade usam nome case-insensitive dentro da clínica. Os repositories de
+profissional, appointment, pacote e contrato fornecem contagens por serviço
+para que a exclusão seja recusada antes da FK restritiva.
+
 `ServicePackageRepository` consulta definições exclusivamente por clínica (`findByIdAndClinicId` e `findAllByClinicIdOrderByNameAsc`). O serviço aplica os filtros opcionais de unidade, serviço, situação, quantidade de sessões e nome depois dessa restrição obrigatória de escopo. Não existe operação de exclusão física.
 
 `PatientRepository.findPageByClinicIdAndFilters` aplica os predicados de clínica, unidade, nome e `active` antes do mapeamento e conta IDs distintos quando o paciente possui múltiplos vínculos.
@@ -45,6 +51,7 @@ Service/controller/filtro/listener -> repository proxy -> Hibernate -> datasourc
 - `UserRepository.java`.
 - `PatientRepository.java`.
 - `AppointmentRepository.java`.
+- `ServiceOfferingRepository.java`.
 
 ## Regras confirmadas para evolução do módulo
 

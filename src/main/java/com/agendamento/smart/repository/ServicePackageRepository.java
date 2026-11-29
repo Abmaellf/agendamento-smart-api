@@ -28,5 +28,7 @@ public interface ServicePackageRepository extends JpaRepository<ServicePackageDe
             @Param("name") String name,
             Pageable pageable);
 
+    long countByClinicIdAndServiceId(UUID clinicId, UUID serviceId);
+
     Optional<ServicePackageDefinition> findByIdAndClinicId(UUID id, UUID clinicId);
 }

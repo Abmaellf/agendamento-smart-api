@@ -8,4 +8,5 @@ import java.util.UUID;
 public interface PackageAppointmentContractRepository extends JpaRepository<PackageAppointmentContract, UUID> {
     Optional<PackageAppointmentContract> findByClinicIdAndIdempotencyKey(UUID clinicId, String idempotencyKey);
     Optional<PackageAppointmentContract> findByIdAndClinicId(UUID id, UUID clinicId);
+    long countByClinicIdAndServiceId(UUID clinicId, UUID serviceId);
 }

@@ -19,7 +19,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +31,7 @@ public class CatalogService {
     private final ServiceOfferingRepository serviceRepository;
     private final ProfessionalRepository professionalRepository;
     private final UnitScopeService unitScopeService;
+    private final ServiceOfferingService serviceOfferingService;
 
     @Transactional(readOnly = true)
     public List<PatientOptionResponse> patients(User user, UUID requestedUnitId) {
@@ -99,11 +99,8 @@ public class CatalogService {
 
     @Transactional
     public ServiceOptionResponse updateService(User user, UUID id, UpdateServiceRequest request) {
-        ServiceOffering service = serviceRepository.findByIdAndClinicId(id, user.getClinic().getId())
-                .orElseThrow(DomainException::tenantResourceNotFound);
-        if (request.durationMinutes() != null) service.setDurationMinutes(request.durationMinutes());
-        if (request.price() != null) service.setPrice(new BigDecimal(request.price()));
-        return toResponse(serviceRepository.save(service), tenantId(user));
+        ServiceOffering service = serviceOfferingService.updateLegacy(user, id, request);
+        return toResponse(service, tenantId(user));
     }
 
     private UUID tenantId(User user) {

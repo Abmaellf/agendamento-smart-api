@@ -15,6 +15,8 @@ Definir contratos HTTP compartilhados e a estrutura de paginação da API.
 - `AuthenticationDTO`: login e senha.
 - `LoginResponseDTO`: token e entidade de usuário.
 - `PageResponseDTO<T>`: conteúdo, página, tamanho, totalizadores e última página.
+- `serviceoffering/ServiceOfferingRequest` e `ServiceOfferingResponse`: contrato
+  administrativo de `SERVICE_OFFERING`.
 
 ## Dependências internas e externas
 
