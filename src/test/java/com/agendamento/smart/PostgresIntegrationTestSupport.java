@@ -42,6 +42,8 @@ public abstract class PostgresIntegrationTestSupport {
                 TRUNCATE TABLE
                     AUTH_REFRESH_TOKEN,
                     AUTH_SESSION,
+                    APPOINTMENT_IMPORT_REFERENCE,
+                    PATIENT_IMPORT_REFERENCE,
                     PROFESSIONAL_SERVICE,
                     APPOINTMENT,
                     PATIENT_UNIT,

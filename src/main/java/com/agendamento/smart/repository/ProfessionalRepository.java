@@ -19,6 +19,13 @@ public interface ProfessionalRepository extends JpaRepository<Professional, UUID
             UUID serviceId);
 
     @EntityGraph(attributePaths = "services")
+    List<Professional> findDistinctByClinicIdAndUnitIdAndServicesIdAndNameIgnoreCase(
+            UUID clinicId,
+            UUID unitId,
+            UUID serviceId,
+            String name);
+
+    @EntityGraph(attributePaths = "services")
     Optional<Professional> findByIdAndClinicId(UUID id, UUID clinicId);
 
     List<Professional> findAllByClinicId(UUID clinicId);

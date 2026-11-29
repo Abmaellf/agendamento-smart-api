@@ -61,6 +61,7 @@ public class AppointmentService {
     private final UnitRepository unitRepository;
     private final ServiceOfferingRepository serviceRepository;
     private final ProfessionalRepository professionalRepository;
+    private final AppointmentConflictService conflictService;
     private final Clock clock;
 
     @Transactional
@@ -116,46 +117,13 @@ public class AppointmentService {
                     HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
-        Instant requestedEnd = request.startsAt().plusSeconds(request.durationMinutes() * 60L);
-        List<Appointment> active = appointmentRepository.findAllByClinicIdAndStartsAtIsNotNull(clinicId).stream()
-                .filter(this::isActive)
-                .toList();
-
-        boolean patientConflict = active.stream().anyMatch(existing ->
-                existing.getPatient().getId().equals(patient.getId())
-                        && overlaps(existing, request.startsAt(), requestedEnd));
-        if (patientConflict) {
-            throw new DomainException(
-                    "PATIENT_APPOINTMENT_CONFLICT",
-                    "O paciente já possui outro agendamento no intervalo.",
-                    HttpStatus.CONFLICT);
-        }
-
-        boolean individualService = "Atendimento individual".equalsIgnoreCase(service.getName());
-        if (professional != null && individualService) {
-            boolean professionalConflict = active.stream().anyMatch(existing ->
-                    existing.getProfessional() != null
-                            && existing.getProfessional().getId().equals(professional.getId())
-                            && overlaps(existing, request.startsAt(), requestedEnd));
-            if (professionalConflict) {
-                throw new DomainException(
-                        "PROFESSIONAL_APPOINTMENT_CONFLICT",
-                        "O profissional já possui outro agendamento no intervalo.",
-                        HttpStatus.CONFLICT);
-            }
-        }
-
-        long occupancy = active.stream()
-                .filter(existing -> existing.getService() != null)
-                .filter(existing -> existing.getService().getId().equals(service.getId()))
-                .filter(existing -> overlaps(existing, request.startsAt(), requestedEnd))
-                .count();
-        if (occupancy >= service.getCapacity()) {
-            throw new DomainException(
-                    "SERVICE_CAPACITY_EXCEEDED",
-                    "A capacidade do serviço está esgotada.",
-                    HttpStatus.CONFLICT);
-        }
+        conflictService.validateNewAppointment(
+                clinicId,
+                patient,
+                professional,
+                service,
+                request.startsAt(),
+                request.durationMinutes());
 
         LocalDateTime localStart = LocalDateTime.ofInstant(request.startsAt(), zoneId);
         Appointment appointment = new Appointment();

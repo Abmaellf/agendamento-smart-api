@@ -7,6 +7,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +16,12 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler({MissingServletRequestPartException.class, MaxUploadSizeExceededException.class})
+    public ResponseEntity<ApiErrorResponse> invalidImportFile(Exception exception) {
+        return ResponseEntity.badRequest().body(new ApiErrorResponse(
+                "IMPORT_FILE_INVALID", "Informe um arquivo XLSX válido dentro do limite permitido.", Map.of()));
+    }
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiErrorResponse> domain(DomainException exception) {

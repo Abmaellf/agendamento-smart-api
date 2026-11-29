@@ -24,6 +24,10 @@ Versionar o schema PostgreSQL utilizado pela API.
 - `V010`: adiciona status de clínica/unidade, tipo de unidade, vínculo exclusivo do profissional com unidade/usuário, vínculo paciente-unidade e unicidades condicionais de `ADMIN` e MATRIZ.
 - `V012`: cria `SERVICE_PACKAGE` e `SERVICE_PACKAGE_WEEK_DAY`, isolados por clínica, com FKs compostas para unidade, serviço e criador, preço/sessões validados e chave composta que recusa dia repetido.
 - `V017`: restringe `SERVICE_OFFERING.capacity` ao intervalo de 1 a 10, abortando antes quando a massa existente contém valor fora do domínio.
+- `V018`: cria `PATIENT_IMPORT_REFERENCE` e
+  `APPOINTMENT_IMPORT_REFERENCE`, com unicidade por clínica/fonte, FKs compostas
+  de tenant e índices para paciente/appointment; também torna `(clinic_id, id)`
+  uma chave candidata de `APPOINTMENT` para a FK composta.
 
 `V012__create_service_packages.sql` não cria contrato de paciente, série de agendamentos ou ocorrências: esse modelo é reservado para a SPEC 02.
 
@@ -104,6 +108,7 @@ profissional/paciente com unidade de outra clínica, terminando com `ROLLBACK`.
 - `V009` de rename compatível para `APPOINTMENT`.
 - `V010__add_clinic_structure_and_unit_links.sql`.
 - `V017__limit_service_offering_capacity.sql`.
+- `V018__create_patient_appointment_import_references.sql`.
 - `../seed/dev/R__001_seed_clinic.sql` até `../seed/dev/R__009_seed_patient_unit.sql` (dados opcionais de desenvolvimento).
 
 ## Regras confirmadas para evolução do módulo
