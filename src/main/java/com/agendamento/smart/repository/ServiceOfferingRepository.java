@@ -17,6 +17,8 @@ public interface ServiceOfferingRepository extends JpaRepository<ServiceOffering
 
     Optional<ServiceOffering> findByIdAndClinicId(UUID id, UUID clinicId);
 
+    Optional<ServiceOffering> findFirstByClinicIdAndNameIgnoreCaseOrderByIdAsc(UUID clinicId, String name);
+
     boolean existsByClinicIdAndNameIgnoreCase(UUID clinicId, String name);
 
     boolean existsByClinicIdAndNameIgnoreCaseAndIdNot(UUID clinicId, String name, UUID id);

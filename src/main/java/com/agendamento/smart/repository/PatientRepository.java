@@ -65,6 +65,19 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             @Param("clinicId") UUID clinicId,
             @Param("unitId") UUID unitId);
 
+    @Query("""
+            select distinct p
+            from Patient p
+            join fetch p.units unit
+            where p.clinic.id = :clinicId
+              and unit.id = :unitId
+              and lower(p.name) = lower(:name)
+            """)
+    List<Patient> findAllByClinicIdAndUnitIdAndNameIgnoreCase(
+            @Param("clinicId") UUID clinicId,
+            @Param("unitId") UUID unitId,
+            @Param("name") String name);
+
     Optional<Patient> findByIdAndClinicId(UUID id, UUID clinicId);
 
     @Query("""
