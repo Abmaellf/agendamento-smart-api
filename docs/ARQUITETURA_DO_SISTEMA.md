@@ -7,7 +7,7 @@
 | Sistema | `agendamento-smart-api` |
 | Artefato Maven | `com.agendamento-smart:agendamento-smart-api:1.0.5` |
 | Escopo analisado | `pom.xml`, configuração operacional, `src/main/java/com/agendamento/smart` e `src/main/resources` |
-| Data de referência | 8 de novembro de 2026 |
+| Data de referência | 28 de novembro de 2026 |
 | Fonte de verdade | Código, imports, anotações, chamadas, migrations e configurações presentes no repositório |
 
 Este documento descreve o estado implementado. O desenho-alvo confirmado está em [Requisitos do MVP](REQUISITOS_DO_MVP.md); lacunas de decisão estão em [Entrevista de descoberta](ENTREVISTA_DE_DESCOBERTA.md). Requisito planejado não é evidência de implementação.
@@ -40,7 +40,7 @@ acoplamento entre apresentação, persistência e domínio.
 |---|---|---|
 | `AgendaSmartApplication` | Inicializar a aplicação e o component scan | Spring Boot |
 | `controller` | Expor endpoints REST e adaptar requisições/respostas | Services, DTOs, repositories em dois controllers, Spring MVC/Security |
-| `service` | Orquestrar autenticação, usuários, pacientes, clínicas, agendamentos e versão | Repositories, mappers, models e DTOs |
+| `service` | Orquestrar autenticação, usuários, pacientes, clínicas, serviços oferecidos, agendamentos e versão | Repositories, mappers, models e DTOs |
 | `repository` | Persistir e consultar entidades | Spring Data JPA, entidades |
 | `mapper` | Converter DTOs e entidades em código gerado | MapStruct, DTOs, entidades |
 | `model` | Representar entidades JPA, enums e mapeamento `jsonb` | JPA/Hibernate, Lombok; repositories via listener |
@@ -58,6 +58,7 @@ acoplamento entre apresentação, persistência e domínio.
 | `User` | `USERS` | `UUID` nativo | login único sem diferenciar maiúsculas/minúsculas; pertence obrigatoriamente a uma clínica; papel `ADMIN` ou `USER` |
 | `Professional` | `PROFESSIONAL` | `UUID` nativo | pertence a uma clínica e exatamente uma unidade da mesma clínica; vínculo opcional e único com usuário |
 | `Patient` | `PATIENT` | `UUID` nativo | `code` único; pertence a uma clínica e a uma ou várias unidades dela por `PATIENT_UNIT` |
+| `ServiceOffering` | `SERVICE_OFFERING` | `UUID` nativo | nome único por clínica; duração 1–480; preço decimal não negativo; capacidade 1–10; exclusão restrita por relações |
 | `Appointment` | `APPOINTMENT` | `UUID` nativo | pertence a clínica, unidade, paciente e serviço; profissional é opcional; `pathology` usa `jsonb`; instantes absolutos usam `timestamptz`; exclusões relacionadas são restritivas |
 
 As relações formam `Clinic -> ClinicUnit`, com usuários limitados à clínica,
@@ -81,6 +82,13 @@ Todo registro de negócio possuirá `tenantId`, `createdAt` e `updatedAt`, além
 | `POST /user/register/{clinicId}` | Cria `USER` na clínica autenticada e, opcionalmente, seu profissional na MATRIZ | Qualquer usuário autenticado da mesma clínica |
 | `GET /patient/list` | Lista paginada de todos os pacientes | Pública |
 | `POST /patient/save` | Cria paciente na clínica autenticada e associa uma ou várias unidades | JWT + `ADMIN` |
+| `GET /api/service-offerings` | Lista serviços paginados com filtros administrativos | JWT + `ADMIN` |
+| `GET /api/service-offerings/{id}` | Consulta detalhe de serviço no escopo da clínica | JWT + `ADMIN` |
+| `POST /api/service-offerings` | Cria serviço com nome, duração, preço e capacidade | JWT + `ADMIN` |
+| `PATCH /api/service-offerings/{id}` | Atualiza cadastro sem reescrever snapshots de appointments | JWT + `ADMIN` |
+| `DELETE /api/service-offerings/{id}` | Exclui serviço sem relações; conflitos retornam `SERVICE_IN_USE` | JWT + `ADMIN` |
+| `GET /api/services` | Catálogo operacional em envelope `{content}` | Usuário autenticado |
+| `PUT /api/services/{id}` | Atualização legada parcial de duração e preço | JWT + `ADMIN` |
 | `POST /api/appointments` | Cria agendamento validando tenant, unidade, vínculos e status | Qualquer usuário autenticado |
 | `GET /api/appointments` | Lista por intervalo e clínica, com `unitId` opcional | Qualquer usuário autenticado |
 | `GET /api/appointments/{id}` | Consulta por UUID e clínica, respeitando status de leitura | Qualquer usuário autenticado |
@@ -111,6 +119,18 @@ autenticação; o service confere a clínica e recusa papel `ADMIN`.
 5. `CodeGeneratorListener` consulta o maior código e atribui o próximo valor antes da persistência.
 6. A listagem legada usa `Pageable`, ainda sem isolamento uniforme.
 
+### Gestão de serviços oferecidos
+
+1. `ServiceOfferingController` recebe apenas DTOs e delega ao
+   `ServiceOfferingService`; a clínica vem do principal autenticado.
+2. O service aplica `ADMIN`, paginação, filtros, nome único por clínica,
+   duração de 1–480, preço com duas casas e capacidade de 1–10.
+3. A exclusão consulta profissionais, `APPOINTMENT`, `SERVICE_PACKAGE` e
+   `PACKAGE_CONTRACT` antes de tentar a remoção e converte conflitos em
+   `SERVICE_IN_USE`.
+4. `CatalogService` mantém o envelope legado e delega o `PUT` parcial ao mesmo
+   domínio, sem propagar alterações para snapshots históricos.
+
 ### Criação e consulta de agendamentos
 
 1. `AppointmentController` recebe `AppointmentRequest` validado pelas constraints Jakarta Validation.
@@ -123,7 +143,7 @@ autenticação; o service confere a clínica e recusa papel `ADMIN`.
 
 Com `spring.jpa.hibernate.ddl-auto=validate`, o Flyway `11.14.1` cria e evolui o schema, enquanto o Hibernate apenas valida sua compatibilidade com as entidades no startup. As migrations `V001` a `V008` criam o schema PostgreSQL, a `V009` renomeia a estrutura de agendamentos para `APPOINTMENT` e a `V010` adiciona status, tipos, vínculos e invariantes da estrutura clínica. A execução é estrita, com `baseline-on-migrate=false` e `out-of-order=false`.
 
-O caminho comum, de homologação e de produção é somente `classpath:db/migration`. As seeds repetíveis de desenvolvimento ficam separadas em `classpath:db/seed/dev` e são adicionadas pelo profile `test`, ativado por padrão no Compose. `homo` e `prod` não recebem dados de demonstração.
+O caminho comum, de homologação e de produção é somente `classpath:db/migration`. As seeds repetíveis de desenvolvimento ficam separadas em `classpath:db/seed/dev` e são adicionadas pelo profile `test`, ativado por padrão no Compose. `homo` e `prod` não recebem dados de demonstração. A `V017` reforça o limite superior de capacidade de `SERVICE_OFFERING` após pré-validação da massa existente.
 
 ## Padrões utilizados
 

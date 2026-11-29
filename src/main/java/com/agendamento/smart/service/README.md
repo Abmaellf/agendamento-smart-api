@@ -18,6 +18,7 @@ Orquestrar autenticação Spring, clínicas, pacientes, usuário atual e informa
 - `PatientService`: paginação filtrável, cadastro, detalhe e manutenção de pacientes, com escopo de clínica/unidade derivado da sessão.
 - `UnitScopeService`: resolve todas as unidades da clínica para `ADMIN` e apenas `clinicUnit` para `USER`.
 - `CatalogService`: fornece catálogos de pacientes, unidades, serviços e profissionais, filtrando pacientes por `unitId` autorizado quando solicitado.
+- `ServiceOfferingService`: mantém o CRUD administrativo paginado de serviços oferecidos, deriva a clínica da sessão, exige `ADMIN`, valida nome/duração/preço/capacidade e protege exclusão contra profissionais, appointments, pacotes e contratos.
 - `UserService`: existência de login e principal atual.
 - `ClinicService`: criação sem consumidor encontrado.
 - `ProjectInfoService`: versão configurada.
@@ -37,6 +38,10 @@ Orquestrar autenticação Spring, clínicas, pacientes, usuário atual e informa
 ## Módulos relacionados
 
 Controllers, `repository`, `mapper`, `model`, `dtos`, `infra/security` e `service/appointment`.
+
+O catálogo administrativo de serviços usa `/api/service-offerings`. O catálogo
+operacional `/api/services` e seu `PUT` legado continuam delegando a atualização
+de duração/preço ao mesmo domínio, sem alterar snapshots de `APPOINTMENT`.
 
 ## Pontos de entrada
 
@@ -59,6 +64,7 @@ Controllers, `repository`, `mapper`, `model`, `dtos`, `infra/security` e `servic
 - `ClinicService.java`.
 - `ProjectInfoService.java`.
 - `PatientServiceInt.java`.
+- `ServiceOfferingService.java`.
 
 ## Regras confirmadas para evolução do módulo
 

@@ -1,4 +1,4 @@
-# API de cadastros de clínica, usuários e pacientes
+# API de cadastros de clínica, usuários, pacientes e serviços
 
 Este documento descreve os contratos implementados pela change
 `estrutura-clinica-matriz-vinculos`. Durante a change, os artefatos OpenSpec são
@@ -241,3 +241,58 @@ Operação exclusiva de `ADMIN` para alterar somente a situação:
 
 A resposta informa `status: "INATIVO"` ou `status: "ATIVO"`. A operação não
 remove o paciente nem seus vínculos; não existe `DELETE /patient/{id}`.
+
+## Serviços oferecidos
+
+### `GET /api/service-offerings`
+
+Lista serviços da clínica autenticada com paginação zero-based e ordenação por
+nome. A gestão administrativa exige `ROLE_ADMIN` e aceita os filtros opcionais
+`name`, `durationMinutes` e `capacity`:
+
+```text
+GET /api/service-offerings?page=0&size=10&name=consulta&durationMinutes=60&capacity=1
+```
+
+A resposta usa o envelope compartilhado com `content`, `page`, `size`,
+`totalElements`, `totalPages` e `last`. Cada item contém `id`, `name`,
+`durationMinutes`, `price` e `capacity`.
+
+### `GET /api/service-offerings/{id}`
+
+Retorna o detalhe do serviço dentro da clínica autenticada. Um UUID de outra
+clínica responde `404` com `SERVICE_OFFERING_NOT_FOUND`.
+
+### `POST /api/service-offerings`
+
+Cria um serviço exclusivamente como `ADMIN`:
+
+```json
+{
+  "name": "Consulta",
+  "durationMinutes": 60,
+  "price": "150.00",
+  "capacity": 1
+}
+```
+
+O nome é aparado e deve ser único na clínica. Duração aceita 1–480 minutos,
+preço é não negativo com duas casas decimais e capacidade aceita 1–10. A
+resposta é `201 Created`.
+
+### `PATCH /api/service-offerings/{id}`
+
+Atualiza os quatro campos do serviço sem alterar seu identificador ou os
+snapshots de duração/preço já persistidos em `APPOINTMENT`. A resposta é
+`200 OK` e mantém o mesmo contrato do detalhe.
+
+### `DELETE /api/service-offerings/{id}`
+
+Exclusão física exclusiva de `ADMIN`, respondendo `204 No Content` quando o
+serviço não possui referências. Profissionais, appointments, pacotes e
+contratos relacionados fazem a API responder `409 Conflict` com
+`SERVICE_IN_USE`; nenhum vínculo é removido em cascata.
+
+O catálogo operacional continua em `GET /api/services` com envelope
+`{ "content": [...] }`, e `PUT /api/services/{id}` continua aceitando o
+payload legado parcial de duração e preço.

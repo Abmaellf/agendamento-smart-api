@@ -23,6 +23,8 @@ public interface ProfessionalRepository extends JpaRepository<Professional, UUID
 
     List<Professional> findAllByClinicId(UUID clinicId);
 
+    long countByClinicIdAndServicesId(UUID clinicId, UUID serviceId);
+
     long countByClinicId(UUID clinicId);
 
     Optional<Professional> findByUserId(UUID userId);

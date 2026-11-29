@@ -21,6 +21,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     Optional<Appointment> findByIdAndClinicId(UUID id, UUID clinicId);
 
+    long countByClinicIdAndServiceId(UUID clinicId, UUID serviceId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select appointment
