@@ -26,6 +26,8 @@ class AppointmentStatusMonitorTest {
     void logsSuccessfulRunWithOperationalCounters(CapturedOutput output) {
         when(appointmentService.countOverdueAppointments(NOW)).thenReturn(3L);
         when(appointmentService.reconcileOverdueAppointments(NOW)).thenReturn(3);
+        when(appointmentService.countCompletedAppointments(NOW)).thenReturn(2L);
+        when(appointmentService.reconcileCompletedAppointments(NOW)).thenReturn(2);
 
         monitor().reconcileOverdueAppointments();
 
@@ -33,6 +35,8 @@ class AppointmentStatusMonitorTest {
                 .contains("appointment_status_monitor")
                 .contains("candidates=3")
                 .contains("updated=3")
+                .contains("completionCandidates=2")
+                .contains("completionUpdated=2")
                 .doesNotContain("appointmentId");
     }
 

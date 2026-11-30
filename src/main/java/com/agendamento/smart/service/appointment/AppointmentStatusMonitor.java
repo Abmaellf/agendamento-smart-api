@@ -35,13 +35,17 @@ public class AppointmentStatusMonitor {
         try {
             long candidates = appointmentService.countOverdueAppointments(startedAt);
             int updated = appointmentService.reconcileOverdueAppointments(startedAt);
+            long completionCandidates = appointmentService.countCompletedAppointments(startedAt);
+            int completionUpdated = appointmentService.reconcileCompletedAppointments(startedAt);
             log.info(
-                    "appointment_status_monitor runId={} startedAt={} durationMs={} candidates={} updated={}",
+                    "appointment_status_monitor runId={} startedAt={} durationMs={} candidates={} updated={} completionCandidates={} completionUpdated={}",
                     runId,
                     startedAt,
                     (System.nanoTime() - startedNanos) / 1_000_000,
                     candidates,
-                    updated);
+                    updated,
+                    completionCandidates,
+                    completionUpdated);
         } catch (Exception exception) {
             log.error(
                     "appointment_status_monitor runId={} startedAt={} durationMs={} errorType={}",

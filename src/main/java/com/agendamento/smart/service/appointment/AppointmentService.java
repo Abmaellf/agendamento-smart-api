@@ -54,6 +54,7 @@ public class AppointmentService {
     private static final DateTimeFormatter INSTANT_WITH_MILLIS =
             new DateTimeFormatterBuilder().appendInstant(3).toFormatter();
     private static final Duration NO_SHOW_GRACE_PERIOD = Duration.ofMinutes(10);
+    private static final Duration ATTENDANCE_DURATION = Duration.ofMinutes(55);
 
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
@@ -385,6 +386,21 @@ public class AppointmentService {
                 noShowCutoff(now));
     }
 
+    @Transactional
+    public int reconcileCompletedAppointments(Instant now) {
+        return appointmentRepository.markElapsedAttendanceAsCompleted(
+                AppointmentStatus.ATENDENDO,
+                AppointmentStatus.FINALIZADO,
+                attendanceCutoff(now));
+    }
+
+    @Transactional(readOnly = true)
+    public long countCompletedAppointments(Instant now) {
+        return appointmentRepository.countByStatusAndStartsAtLessThanEqual(
+                AppointmentStatus.ATENDENDO,
+                attendanceCutoff(now));
+    }
+
     private void markAsNoShowIfOverdue(Appointment appointment, Instant now) {
         if (isNoShowDue(appointment, now)) {
             appointment.setStatus(AppointmentStatus.FALTA);
@@ -400,6 +416,10 @@ public class AppointmentService {
 
     private Instant noShowCutoff(Instant now) {
         return now.minus(NO_SHOW_GRACE_PERIOD);
+    }
+
+    private Instant attendanceCutoff(Instant now) {
+        return now.minus(ATTENDANCE_DURATION);
     }
 
     private DomainException invalidStatusTransition() {

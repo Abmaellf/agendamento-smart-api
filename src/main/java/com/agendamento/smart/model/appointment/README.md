@@ -47,7 +47,7 @@ Request -> service -> associações de domínio -> entidade -> Hibernate/JPA -> 
 
 - O conceito canônico é `Appointment`: um registro por paciente, vinculado a tenant, unidade, serviço e profissional opcional.
 - O agendamento guarda início com fuso explícito e snapshots de duração e preço; profissional é obrigatório antes de `EM_ATENDIMENTO` ou `CONCLUIDO`.
-- O workflow canônico completo ainda é evolução futura; nesta API, as transições implementadas são `AGENDADO` -> `ATENDENDO`/`CANCELADO` e `AGENDADO` -> `FALTA` automaticamente após o prazo.
+- O workflow canônico completo ainda é evolução futura; nesta API, as transições implementadas são `AGENDADO` -> `ATENDENDO`/`CANCELADO`, `AGENDADO` -> `FALTA` automaticamente após dez minutos e `ATENDENDO` -> `FINALIZADO` automaticamente após 55 minutos do início.
 - Sobreposição do mesmo paciente, sobreposição do mesmo profissional e capacidade excedida do serviço são sempre proibidas.
 - Ocorrências recorrentes são independentes e ligadas a `AppointmentSeries`.
 - Remarcação mantém o original como `REMARCADO`, cria um novo registro vinculado e audita autor, instante e motivo. Cancelamento também é auditável.
@@ -58,6 +58,6 @@ Request -> service -> associações de domínio -> entidade -> Hibernate/JPA -> 
 
 - A evolução de `AppointmentStatus` para todos os estados canônicos exige migration compatível com registros existentes.
 - `appointmentDate` e `hours` podem representar horas diferentes e não há validação.
-- O endpoint de status valida transições manuais e o reconciliador automático trata `FALTA`; conflitos, duração e data futura continuam sendo validados na criação pelo service.
+- O endpoint de status valida transições manuais e o reconciliador automático trata `FALTA` e `FINALIZADO`; conflitos, duração e data futura continuam sendo validados na criação pelo service.
 - Timestamps são inicializados pela aplicação e também possuem defaults na migration; não há uma fonte temporal única declarada.
 - As FKs de `APPOINTMENT` usam exclusão restritiva para preservar o histórico.

@@ -16,6 +16,11 @@ Orquestrar criação e consulta de agendamentos.
 - `create(AppointmentRequest)`.
 - `findAll(User, UUID, Instant, Instant)`.
 - `findById(UUID)`.
+- `updateStatus(UUID, AppointmentStatus, User)` inicia ou cancela um
+  agendamento autorizado.
+- `reconcileOverdueAppointments(Instant)` marca faltas após dez minutos.
+- `reconcileCompletedAppointments(Instant)` finaliza atendimentos em andamento
+  após 55 minutos do início.
 - `startCurrentHour(StartCurrentHourRequest, User)` confirma a presença dos
   agendamentos elegíveis na faixa temporal da unidade.
 
@@ -52,6 +57,9 @@ Orquestrar criação e consulta de agendamentos.
   hora corrente; a seleção e a validação são feitas dentro da transação sob
   lock. O conjunto é revalidado depois da espera pelo lock, e qualquer falha
   impede sucesso parcial.
+- O monitor periódico reconcilia `AGENDADO` -> `FALTA` após dez minutos e
+  `ATENDENDO` -> `FINALIZADO` após 55 minutos, sempre com atualização
+  condicional pelo status atual.
 
 ## Arquivos críticos
 
@@ -71,5 +79,6 @@ Orquestrar criação e consulta de agendamentos.
 ## Observações técnicas e débitos identificados
 
 - A criação serializa operações por clínica para proteger conflitos e capacidade, o que limita paralelismo dentro do mesmo tenant.
-- Ainda não há comandos de transição de status, remarcação, cancelamento ou recorrência.
+- As transições manuais disponíveis são início (`ATENDENDO`) e cancelamento;
+  conclusão e falta continuam automáticas.
 - O subpacote separa agendamento dos demais services, mas não constitui módulo isolado: depende diretamente de paciente e repositories compartilhados.

@@ -73,6 +73,20 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             @Param("targetStatus") AppointmentStatus targetStatus,
             @Param("cutoff") Instant cutoff);
 
+    @Modifying
+    @Query("""
+            update Appointment appointment
+               set appointment.status = :targetStatus,
+                   appointment.updatedAt = CURRENT_TIMESTAMP,
+                   appointment.version = appointment.version + 1
+             where appointment.status = :currentStatus
+               and appointment.startsAt <= :cutoff
+            """)
+    int markElapsedAttendanceAsCompleted(
+            @Param("currentStatus") AppointmentStatus currentStatus,
+            @Param("targetStatus") AppointmentStatus targetStatus,
+            @Param("cutoff") Instant cutoff);
+
     List<Appointment> findAllByClinicIdAndUnitIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
             UUID clinicId, UUID unitId, Instant from, Instant to);
 
