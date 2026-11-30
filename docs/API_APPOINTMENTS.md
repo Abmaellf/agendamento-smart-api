@@ -217,6 +217,13 @@ erro. Pacientes, tokens, payloads e identificadores de appointments não entram
 nos logs. Alertas operacionais podem considerar duas janelas consecutivas sem
 rodada concluída ou uma falha registrada.
 
+Um appointment em `ATENDENDO` passa a `FINALIZADO` quando `startsAt + 55
+minutos` é atingido. A mesma rodada do monitor registra os contadores de
+conclusão (`completionCandidates` e `completionUpdated`) separadamente dos
+contadores de falta. A atualização também é condicional ao status `ATENDENDO`,
+portanto repetições ou múltiplas instâncias são idempotentes. `FINALIZADO` não
+é aceito como comando manual no `PATCH`.
+
 ## Consultar por ID
 
 ### `GET /api/appointments/{id}`

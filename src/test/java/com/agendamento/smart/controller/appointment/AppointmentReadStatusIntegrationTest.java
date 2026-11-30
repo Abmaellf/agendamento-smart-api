@@ -352,6 +352,22 @@ class AppointmentReadStatusIntegrationTest extends PostgresIntegrationTestSuppor
     }
 
     @Test
+    void rejectsFinalizedStatusAsManualCommandAndKeepsAppointmentWaiting() throws Exception {
+        Context context = context("status-finalized-command-validation");
+        AppointmentResponse appointment = create(context, context.matrix(), context.patient(), futureBase());
+
+        mockMvc.perform(patch("/api/appointments/{id}/status", appointment.id())
+                        .header("Authorization", bearer(context.admin()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"FINALIZADO\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APPOINTMENT_STATUS_TRANSITION_INVALID"));
+
+        org.assertj.core.api.Assertions.assertThat(appointmentRepository.findById(appointment.id()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.AGENDADO);
+    }
+
+    @Test
     void concurrentMonitorRunsAreIdempotent() {
         Context context = context("status-monitor");
         AppointmentResponse appointment = create(context, context.matrix(), context.patient(), futureBase());
@@ -383,6 +399,41 @@ class AppointmentReadStatusIntegrationTest extends PostgresIntegrationTestSuppor
                 .contains("candidates=")
                 .contains("updated=")
                 .doesNotContain(appointment.id().toString());
+    }
+
+    @Test
+    void monitorFinalizesStartedAppointmentAtTheFiftyFiveMinuteBoundary() {
+        Context context = context("status-monitor-completion");
+        AppointmentResponse appointment = create(context, context.matrix(), context.patient(), futureBase());
+        Appointment stored = appointmentRepository.findById(appointment.id()).orElseThrow();
+        stored.setStatus(AppointmentStatus.ATENDENDO);
+        stored.setStartsAt(TEST_NOW.minus(55, ChronoUnit.MINUTES));
+        appointmentRepository.saveAndFlush(stored);
+
+        appointmentStatusMonitor.reconcileOverdueAppointments();
+
+        org.assertj.core.api.Assertions.assertThat(appointmentRepository.findById(appointment.id()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.FINALIZADO);
+
+        appointmentStatusMonitor.reconcileOverdueAppointments();
+
+        org.assertj.core.api.Assertions.assertThat(appointmentRepository.findById(appointment.id()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.FINALIZADO);
+    }
+
+    @Test
+    void doesNotFinalizeStartedAppointmentBeforeFiftyFiveMinutes() {
+        Context context = context("status-monitor-completion-before-limit");
+        AppointmentResponse appointment = create(context, context.matrix(), context.patient(), futureBase());
+        Appointment stored = appointmentRepository.findById(appointment.id()).orElseThrow();
+        stored.setStatus(AppointmentStatus.ATENDENDO);
+        stored.setStartsAt(TEST_NOW.minus(55, ChronoUnit.MINUTES).plusSeconds(1));
+        appointmentRepository.saveAndFlush(stored);
+
+        appointmentService.reconcileCompletedAppointments(TEST_NOW);
+
+        org.assertj.core.api.Assertions.assertThat(appointmentRepository.findById(appointment.id()).orElseThrow().getStatus())
+                .isEqualTo(AppointmentStatus.ATENDENDO);
     }
 
     @Test

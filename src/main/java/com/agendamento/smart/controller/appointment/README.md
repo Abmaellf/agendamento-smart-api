@@ -61,7 +61,7 @@ Expor criação, listagem por intervalo, consulta unitária e transições inici
 
 - A API de agenda poderá receber paginação em change própria se o volume exigir.
 - Criação bloqueia, sem exceção, sobreposição do paciente, sobreposição do profissional e capacidade excedida do serviço.
-- `ADMIN` e `BASIC` podem iniciar ou cancelar, desde que tenham acesso à unidade; comandos de conclusão, falta manual e remarcação permanecem fora desta change.
+- `ADMIN` e `BASIC` podem iniciar ou cancelar, desde que tenham acesso à unidade; conclusão e falta não são comandos manuais e são aplicadas pelo monitor automático.
 - Remarcação exige motivo, marca o original como `REMARCADO` e cria um novo agendamento vinculado. Cancelamento exige motivo e pode atingir uma ocorrência ou “esta e as próximas”.
 - Agendamentos não possuem endpoint de exclusão definitiva.
 - O enum persistido nesta API é `AGENDADO`, `ATENDENDO`, `CANCELADO`, `FALTA` e `FINALIZADO`; a ampliação para o workflow canônico completo permanece fora desta change.
@@ -74,6 +74,8 @@ Expor criação, listagem por intervalo, consulta unitária e transições inici
 - O comando coletivo aceita `AGENDADO` e `FALTA` e não aplica a janela de dez
   minutos; a confirmação explícita significa que a pessoa está no local.
 - `FALTA` é atribuído automaticamente após dez minutos do início sem `ATENDENDO`.
+- `FINALIZADO` é atribuído automaticamente após 55 minutos desde o `startsAt`
+  quando o status confirmado era `ATENDENDO`.
 - A criação responde HTTP 201.
 - Ausências e conflitos usam o contrato central de erros de domínio.
 - A matriz completa de status está em `docs/API_APPOINTMENTS.md` na raiz do projeto.
