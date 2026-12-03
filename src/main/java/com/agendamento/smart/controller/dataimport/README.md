@@ -27,3 +27,7 @@ ignorados, defaults, avisos e erros por número de linha.
 
 Os testes de contrato estão em
 `PatientAppointmentImportControllerIntegrationTest` e usam XLSX sintético.
+
+## Importação CSV de pacientes
+
+`POST /api/imports/patients` recebe `file` CSV e `unitId` em multipart, exige `ADMIN` e retorna `fileName`, `rowsSeen`, `patients.created/reused`, `skipped` e `errors` por linha. Arquivo inválido retorna `400 IMPORT_FILE_INVALID`; unidade fora da clínica retorna `404 TENANT_RESOURCE_NOT_FOUND`. O endpoint não devolve nomes, códigos externos ou contatos.
