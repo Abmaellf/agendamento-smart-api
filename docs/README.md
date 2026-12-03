@@ -14,6 +14,7 @@ Este diretório separa três perspectivas que não devem ser confundidas:
 - [Especificação e registro do proxy reverso HTTPS](REGISTRO_PROXY_REVERSO_HTTPS.md): consolidação da change OpenSpec, implementação Docker, validações e atualizações posteriores;
 - [Requisitos do MVP](REQUISITOS_DO_MVP.md): comportamento confirmado para a evolução do produto e da API;
 - [Entrevista de descoberta](ENTREVISTA_DE_DESCOBERTA.md): decisões ainda abertas e respostas que deverão atualizar os requisitos.
+- [Implementação da importação CSV de pacientes no backend](IMPLEMENTACAO-IMPORTAR-LISTAGEM-PACIENTES-CSV-BACKEND.md): guia da change `importar-listagem-pacientes-csv`, com arquivos Java e testes, comparativos antes/agora, contrato HTTP, persistência, validação e limites observados.
 
 Quando houver divergência, código e migrations descrevem o estado atual, enquanto `REQUISITOS_DO_MVP.md` descreve o estado-alvo. Uma regra só pode ser marcada como implementada depois de existir no fluxo executável, na autorização, na persistência quando aplicável e nos testes.
 

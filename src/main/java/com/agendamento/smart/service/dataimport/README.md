@@ -35,3 +35,7 @@ criação automática.
 
 Mensagens de linha nunca interpolam nome, documento, contato ou conteúdo bruto
 da célula. O arquivo real de origem não pertence ao repositório nem aos logs.
+
+## CSV de pacientes
+
+`PatientCsvParser` aceita CSV UTF-8 com BOM opcional, `;` e cabeçalhos `Código`, `Nome`, `Data de cadastro` (até 10 MB). `PatientCsvImportService` valida unidade da clínica autenticada, processa cada linha em transação própria e reusa `PATIENT_IMPORT_REFERENCE` com origem fixa `ZENFISIO`. Nomes iguais com códigos diferentes permanecem registros distintos. A data externa é validada, sem substituir o `created_at` interno. O arquivo real não faz parte dos testes.
