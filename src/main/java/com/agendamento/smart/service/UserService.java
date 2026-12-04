@@ -2,10 +2,10 @@ package com.agendamento.smart.service;
 
 import com.agendamento.smart.controller.exception.ResourceNotFoundException;
 import com.agendamento.smart.model.user.User;
+import com.agendamento.smart.model.user.UserRole;
 import com.agendamento.smart.model.user.dto.UserProfileResponse;
 import com.agendamento.smart.repository.UserRepository;
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -43,6 +43,12 @@ public class UserService {
         // 1. Busca o usuário
         User user = currentUserService(authentication);
 
+        if (user.getRole() == UserRole.SUPER_ADMIN_GLOBAL) {
+            return new UserProfileResponse(
+                    user.getId(), user.getLogin(), user.getUsername(), user.getLogin(),
+                    "SUPER_ADMIN_GLOBAL", null, null, null, null, null);
+        }
+
         // 2. Busca a unidade (Lógica que estava no controller)
         var unit = user.getClinicUnit();
         if (unit == null || !unit.getClinic().getId().equals(user.getClinic().getId())) {
@@ -50,7 +56,7 @@ public class UserService {
         }
 
         // 3. Define a Role
-        String roleStr = user.getRole() == com.agendamento.smart.model.user.UserRole.USER ? "BASIC" : "ADMIN";
+        String roleStr = user.getRole() == UserRole.USER ? "BASIC" : "ADMIN";
 
         // 4. Retorna o DTO seguro (Sem senha!)
         return new UserProfileResponse(

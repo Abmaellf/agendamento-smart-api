@@ -14,10 +14,11 @@ Expor login, renovação, logout, listagem de usuários e consulta do usuário a
 ## Funcionalidades existentes
 
 - `POST /auth/login`: login público.
+- `POST /auth/platform/login`: login público restrito a `SUPER_ADMIN_GLOBAL`.
 - `POST /auth/refresh`: rota pública que gira o refresh token por um novo par de cookies; replay, expiração ou ausência revoga a sessão e retorna `401`.
 - `POST /auth/logout`: rota pública e idempotente; revoga a sessão identificada pelo refresh cookie e expira os dois cookies.
 - `GET /auth/list`: listagem administrativa da própria clínica, somente para `ADMIN`, sem senha/hash e com filtro opcional de unidade.
-- `GET /auth/me`: usuário corrente para `ADMIN` ou `USER`, incluindo a unidade persistida e seus nomes de exibição.
+- `GET /auth/me`: usuário corrente para `ADMIN`, `USER` ou `SUPER_ADMIN_GLOBAL`; o perfil global não possui clínica/unidade.
 
 ## Dependências internas e externas
 
@@ -35,6 +36,7 @@ Expor login, renovação, logout, listagem de usuários e consulta do usuário a
 - `AuthenticationController.login`.
 - `AuthenticationController.list`.
 - `AuthenticationController.me`.
+- `AuthenticationController.platformLogin`.
 
 ## Fluxos de entrada
 

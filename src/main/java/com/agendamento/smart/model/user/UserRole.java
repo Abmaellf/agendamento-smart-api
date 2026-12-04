@@ -2,7 +2,8 @@ package com.agendamento.smart.model.user;
 
 public enum UserRole {
     ADMIN("admin"),
-    USER("user");
+    USER("user"),
+    SUPER_ADMIN_GLOBAL("super_admin_global");
 
     private String role;
 

@@ -13,6 +13,7 @@ import java.util.UUID;
 
 @Repository
 public interface ClinicRepository extends JpaRepository<Clinic, UUID> {
+    java.util.List<Clinic> findAllByNameContainingIgnoreCaseOrderByNameAsc(String name);
     @Query("SELECT MAX(c.code) FROM Clinic c")
     Optional<Long> findMaxCode();
 

@@ -43,15 +43,17 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
 //                    .requestMatchers(HttpMethod.GET, "/debug/db").permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/platform/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/logout").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/patient/list").hasAnyRole("ADMIN", "USER")
 //                    .requestMatchers(HttpMethod.GET, "/patient/list").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.GET, "/api/appointments").hasAnyRole("ADMIN", "USER")
-                    .requestMatchers(HttpMethod.GET, "/auth/me").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.GET, "/auth/me").hasAnyRole("ADMIN", "USER", "SUPER_ADMIN_GLOBAL")
+                        .requestMatchers("/api/platform/**").hasRole("SUPER_ADMIN_GLOBAL")
                     .requestMatchers(HttpMethod.POST, "/auth/register/**").permitAll()
-                    .anyRequest().authenticated())
+                    .anyRequest().hasAnyRole("ADMIN", "USER"))
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
