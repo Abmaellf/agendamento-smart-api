@@ -37,6 +37,9 @@ public class AuthSessionService {
 
     @Transactional
     public SessionTokens create(User user) {
+        if (!user.isEnabled()) {
+            throw new InvalidSessionException();
+        }
         Instant now = clock.instant();
         AuthSession session = sessionRepository.saveAndFlush(AuthSession.builder()
                 .user(user)
@@ -58,7 +61,7 @@ public class AuthSessionService {
                 session.getExpiresAt());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = InvalidSessionException.class)
     public SessionTokens refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             throw new InvalidSessionException();
@@ -68,7 +71,7 @@ public class AuthSessionService {
                 .findByTokenHashForUpdate(hash(rawRefreshToken))
                 .orElseThrow(InvalidSessionException::new);
 
-        if (!current.isUsable(now)) {
+        if (!current.isUsable(now) || !current.getSession().getUser().isEnabled()) {
             revoke(current.getSession(), now);
             throw new InvalidSessionException();
         }
@@ -94,6 +97,7 @@ public class AuthSessionService {
     public boolean isActive(UUID sessionId, String login) {
         return sessionRepository.findWithUserById(sessionId)
                 .filter(session -> session.isActive(clock.instant()))
+                .filter(session -> session.getUser().isEnabled())
                 .filter(session -> session.getUser().getLogin().equalsIgnoreCase(login))
                 .isPresent();
     }

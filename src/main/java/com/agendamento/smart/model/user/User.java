@@ -30,6 +30,10 @@ public class User implements UserDetails {
     @Enumerated(EnumType.STRING)
     private UserRole role;
 
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean active = true;
+
 //    @ManyToOne(fetch = FetchType.LAZY)
     @JsonManagedReference
     @ManyToOne(fetch = FetchType.EAGER)
@@ -82,6 +86,6 @@ public class User implements UserDetails {
     @JsonIgnore
     @Override
     public boolean isEnabled() {
-        return true;
+        return active;
     }
 }

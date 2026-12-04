@@ -63,7 +63,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                         ? userRepository.findByLogin(claims.subject())
                         : null;
 
-                if (user != null) {
+                if (user != null && user.isEnabled()) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     user,
