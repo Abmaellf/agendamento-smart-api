@@ -35,6 +35,7 @@ public class SecurityFilter extends OncePerRequestFilter {
         if (path.startsWith("/auth/login")
                 || path.startsWith("/auth/refresh")
                 || path.startsWith("/auth/logout")
+                || path.startsWith("/auth/platform/login")
                 || path.startsWith("/auth/register")) {
             filterChain.doFilter(request, response);
             return;

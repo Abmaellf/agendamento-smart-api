@@ -28,6 +28,10 @@ Versionar o schema PostgreSQL utilizado pela API.
   `APPOINTMENT_IMPORT_REFERENCE`, com unicidade por clínica/fonte, FKs compostas
   de tenant e índices para paciente/appointment; também torna `(clinic_id, id)`
   uma chave candidata de `APPOINTMENT` para a FK composta.
+- `V019`: adiciona o limite de usuários ativos por clínica e o estado ativo de
+  contas `USER`.
+- `V020`: adiciona `SUPER_ADMIN_GLOBAL`, permite conta global sem clínica/unidade
+  e mantém vínculos obrigatórios para `ADMIN` e `USER`.
 
 `V012__create_service_packages.sql` não cria contrato de paciente, série de agendamentos ou ocorrências: esse modelo é reservado para a SPEC 02.
 

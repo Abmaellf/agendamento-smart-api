@@ -79,6 +79,9 @@ public class AuthenticationController {
         var auth = this.authenticationManager.authenticate(userNamePassword);
 
         User user = (User) auth.getPrincipal();
+        if (user.getRole() == com.agendamento.smart.model.user.UserRole.SUPER_ADMIN_GLOBAL) {
+            return ResponseEntity.status(403).build();
+        }
         AuthSessionService.SessionTokens tokens = authSessionService.create(user);
         addSessionCookies(response, tokens);
         return ResponseEntity.ok(new LoginResponseDTO(new UserLoginResponse(
@@ -87,6 +90,21 @@ public class AuthenticationController {
                 user.getRole(),
                 user.getClinic().getId(),
                 user.getClinicUnit().getId())));
+    }
+
+    @PostMapping("/platform/login")
+    public ResponseEntity<LoginResponseDTO> platformLogin(@RequestBody @Valid AuthenticationDTO data,
+                                                          HttpServletResponse response) {
+        var auth = this.authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(data.login(), data.password()));
+        User user = (User) auth.getPrincipal();
+        if (user.getRole() != com.agendamento.smart.model.user.UserRole.SUPER_ADMIN_GLOBAL) {
+            return ResponseEntity.status(403).build();
+        }
+        AuthSessionService.SessionTokens tokens = authSessionService.create(user);
+        addSessionCookies(response, tokens);
+        return ResponseEntity.ok(new LoginResponseDTO(new UserLoginResponse(
+                user.getId(), user.getLogin(), user.getRole(), null, null)));
     }
 
     @PostMapping("/refresh")

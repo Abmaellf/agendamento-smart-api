@@ -37,16 +37,25 @@ public class User implements UserDetails {
 //    @ManyToOne(fetch = FetchType.LAZY)
     @JsonManagedReference
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "clinic_id", nullable = false)
+    @JoinColumn(name = "clinic_id")
     private Clinic clinic;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "clinic_unit_id", nullable = false)
+    @JoinColumn(name = "clinic_unit_id")
     private ClinicUnit clinicUnit;
 
     @PrePersist
     @PreUpdate
     private void validateClinicUnit() {
+        if (role == UserRole.SUPER_ADMIN_GLOBAL) {
+            if (clinic != null || clinicUnit != null) {
+                throw new IllegalStateException("O administrador global não pode possuir clínica ou unidade");
+            }
+            return;
+        }
+        if (clinic == null || clinicUnit == null) {
+            throw new IllegalStateException("Usuários de clínica devem possuir clínica e unidade");
+        }
         if (clinic != null && clinicUnit != null
                 && !clinic.getId().equals(clinicUnit.getClinic().getId())) {
             throw new IllegalStateException("A unidade do usuário deve pertencer à sua clínica");
@@ -56,6 +65,9 @@ public class User implements UserDetails {
     @JsonIgnore
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (this.role == UserRole.SUPER_ADMIN_GLOBAL) {
+            return List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN_GLOBAL"));
+        }
         if(this.role == UserRole.ADMIN) return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_USER"));
         else return List.of(new SimpleGrantedAuthority("ROLE_USER"));
     }
