@@ -18,3 +18,10 @@ logging:
     # Nao registre valores de parametros: eles podem conter dados pessoais.
     org.hibernate.orm.jdbc.bind: WARN
     org.springframework.jdbc.core: DEBUG
+
+platform:
+  admin:
+    bootstrap:
+      login: ${PLATFORM_ADMIN_LOGIN:}
+      password: ${PLATFORM_ADMIN_PASSWORD:}
+
