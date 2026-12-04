@@ -16,3 +16,8 @@ logging:
     org.hibernate.SQL: WARN
     org.hibernate.orm.jdbc.bind: WARN
     org.springframework.jdbc.core: WARN
+platform:
+  admin:
+    bootstrap:
+      login: ${PLATFORM_ADMIN_LOGIN:}
+      password: ${PLATFORM_ADMIN_PASSWORD:}
