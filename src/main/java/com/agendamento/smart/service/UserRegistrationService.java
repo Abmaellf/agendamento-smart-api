@@ -28,6 +28,7 @@ public class UserRegistrationService {
     private final UnitRepository unitRepository;
     private final ProfessionalRepository professionalRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserCapacityService userCapacityService;
 
     @Transactional
     public void register(UUID clinicId, RegisterDTO request, Authentication authentication) {
@@ -61,6 +62,7 @@ public class UserRegistrationService {
 
         ClinicUnit unit = unitRepository.findByIdAndClinicId(request.unitId(), clinicId)
                 .orElseThrow(DomainException::tenantResourceNotFound);
+        userCapacityService.requireAvailableSlot(clinicId);
 
         User user = User.builder()
                 .login(login)

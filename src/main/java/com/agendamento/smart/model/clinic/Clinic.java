@@ -36,6 +36,10 @@ public class Clinic {
     @Column(nullable = false)
     private StatusClinic status = StatusClinic.ATIVO;
 
+    @Builder.Default
+    @Column(name = "max_active_users", nullable = false)
+    private Integer maxActiveUsers = 2;
+
     @CreationTimestamp
     @Column(name  = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
