@@ -2,48 +2,39 @@
 
 ## Objetivo do módulo
 
-Agrupar os recursos de evolução do banco carregados pelo classpath.
+Agrupar os recursos Flyway do schema PostgreSQL e os dados de demonstração
+locais carregados separadamente.
 
-## Responsabilidades principais
+## Estrutura atual
 
-- Delimitar o diretório Flyway `db/migration` configurado pela aplicação.
+- `db/migration/V001__create_current_schema.sql`: baseline único do schema
+  efetivo atual.
+- `db/seed/dev/R__001_seed_clinic_and_units.sql`: clínica e unidades.
+- `db/seed/dev/R__002_seed_users_and_patients.sql`: contas locais e pacientes.
+- `db/seed/dev/R__003_seed_catalog_and_professionals.sql`: catálogo e equipe.
+- `db/seed/dev/R__004_seed_appointments_and_patient_units.sql`: appointments e
+  vínculos paciente-unidade.
+- `db/seed/dev/R__005_seed_service_packages.sql`: pacotes de Pilates para as
+  duas unidades.
 
-## Funcionalidades existentes
+As cinco seeds são repetíveis, têm IDs determinísticos e são habilitadas
+somente pelo profile `test` ou por uma sobrescrita explícita de
+`AGENDA_FLYWAY_LOCATIONS`. `homo` e `prod` usam somente migrations.
 
-- Nove migrations versionadas para o schema PostgreSQL e seeds repetíveis de desenvolvimento em local separado.
+## Fluxo de inicialização
 
-## Dependências internas e externas
+Startup -> datasource PostgreSQL -> baseline Flyway -> seeds opcionais de
+desenvolvimento -> validação do schema pelo Hibernate/JPA.
 
-- Internas: `application.yaml` aponta para `classpath:db/migration`; o profile `test` também inclui `classpath:db/seed/dev`.
-- Externas: Flyway `11.14.1` e PostgreSQL.
+O PostgreSQL e o volume Docker não convertem automaticamente o antigo banco
+MySQL nem um histórico Flyway anterior. O reset do volume é permitido somente
+para a simulação/base descartável e está documentado em
+[`docs/RESET_E_EXECUCAO_MIGRATIONS_DOCKER.md`](../../../../../docs/RESET_E_EXECUCAO_MIGRATIONS_DOCKER.md).
 
-## Módulos relacionados
+## Regras
 
-`db/migration`, modelos JPA e repositories.
-
-## Pontos de entrada
-
-Descoberta automática do Flyway durante a inicialização.
-
-## Fluxos de entrada
-
-Classpath -> Flyway -> migrations pendentes -> schema PostgreSQL -> validação do schema pelo Hibernate.
-
-## Arquivos críticos
-
-- `migration/V001__create_table_clinic.sql` até a `V009`, responsável pelo rename compatível para `APPOINTMENT`.
-- `seed/dev/R__001_seed_clinic.sql` até a seed histórica `seed/dev/R__008_seed_scheduling.sql`.
-
-## Regras confirmadas para evolução do módulo
-
-- O schema-alvo inclui tenant/clínica, unidade, usuário, paciente, profissional, serviço, agendamento, série e evento.
-- Todo dado de negócio possui tenant e timestamps; agendamento possui unidade e snapshots de duração/preço.
-- Constraints e índices devem reforçar unicidades e consultas de conflito/capacidade.
-- Histórico de agendamento não pode ser removido por cascade.
-- Mudanças são sempre novas migrations e devem ser testadas em PostgreSQL vazio.
-- Migração de um ambiente MySQL existente é um processo de dados separado; o Flyway e o volume `postgresql_data` não importam o volume anterior automaticamente.
-
-## Observações técnicas e débitos identificados
-
-- As seeds de desenvolvimento ficam em `db/seed/dev` e são habilitadas somente pelo profile `test` ou por `AGENDA_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed/dev`. Use-as apenas em bancos descartáveis.
-- Os achados por migration estão em `migration/README.md`.
+- Dados de demonstração não podem ser carregados em homologação ou produção.
+- Constraints, índices, FKs e checks são parte do contrato do schema.
+- O histórico de appointment é restritivo e não deve ser removido por cascade.
+- Migrations aplicadas não devem ser editadas; corrija comportamento em uma
+  nova versão.

@@ -5,6 +5,7 @@ Este diretório separa três perspectivas que não devem ser confundidas:
 - [Objetivo do sistema](OBJETIVO_DO_SISTEMA.md): capacidades realmente executáveis no código atual;
 - [Arquitetura do Sistema](ARQUITETURA_DO_SISTEMA.md): estrutura, dependências, riscos e estado técnico observado;
 - [Profiles e build](PROFILES_E_BUILD.md): configuração dos ambientes `test`, `homo` e `prod`, build e execução;
+- [Reset e execução de migrations no Docker](RESET_E_EXECUCAO_MIGRATIONS_DOCKER.md): reset seguro da simulação, bootstrap, validação e troubleshooting;
 - [API de cadastros](API_CADASTROS.md): contratos HTTP de clínica, usuários e pacientes;
 - [API de appointments](API_APPOINTMENTS.md): criação, consultas, isolamento e matriz de status da agenda;
 - [Reprodução da busca de appointments por clínica](REPRODUCAO_BUSCA_APPOINTMENTS_CLINICA.md): comparação técnica da busca com e sem filtro de unidade;

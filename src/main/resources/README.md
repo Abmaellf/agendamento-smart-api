@@ -47,8 +47,9 @@ Ambiente/Maven -> properties -> autoconfiguração Spring -> datasource/JPA/Flyw
 ## Arquivos críticos
 
 - `application.yaml` e `application-{test,homo,prod}.yaml`.
-- `db/migration/*.sql`.
-- `db/seed/dev/*.sql` (dados de desenvolvimento habilitados pelo profile `test` ou por sobrescrita explícita).
+- `db/migration/V001__create_current_schema.sql`.
+- `db/seed/dev/R__001` até `R__005` (dados de desenvolvimento habilitados pelo
+  profile `test` ou por sobrescrita explícita).
 
 ## Regras confirmadas para evolução do módulo
 

@@ -37,6 +37,7 @@ Sistema de gestão API - de sistema de agendamentos - destinado a todas as área
 - [Desenvolvimento SDD com OpenSpec e CodeGraph](docs/SDD_OPENSpec_CODEGRAPH.md)
 - [Arquitetura do Sistema](docs/ARQUITETURA_DO_SISTEMA.md)
 - [Profiles e build](docs/PROFILES_E_BUILD.md)
+- [Reset e execução de migrations no Docker](docs/RESET_E_EXECUCAO_MIGRATIONS_DOCKER.md)
 - [Deploy de produção no Ubuntu com Docker](docs/DEPLOY_PRODUCAO_DOCKER_UBUNTU.md)
 - [Guia de deploy e integração com o front-end](docs/GUIA_DEPLOY_E_INTEGRACAO_FRONTEND.md)
 - [Objetivo do sistema](docs/OBJETIVO_DO_SISTEMA.md)
@@ -81,7 +82,7 @@ Serviços:
 - PostgreSQL: `localhost:5432`, publicado apenas em `127.0.0.1` por padrão;
 - front-end irmão: `http://localhost:3000` quando iniciado com `npm run dev -- --host 0.0.0.0`.
 
-O Compose atualmente usa `bitnami/postgresql:latest`, mantém os dados no volume nomeado `postgresql_data` e conecta a API containerizada por `jdbc:postgresql://db:5432/...`. A tag flutuante não limita upgrades de versão principal; antes de usar um ambiente persistente ou compartilhado, substitua-a por uma tag imutável ou digest já homologado. O schema PostgreSQL usa `UUID` nativo para identificadores, `jsonb` para patologias e `timestamptz` (`TIMESTAMP WITH TIME ZONE`) para instantes absolutos de agendamento e auditoria. As migrations são executadas pelo Flyway `11.14.1`.
+O Compose usa `postgres:18`, mantém os dados no volume nomeado `postgresql_data` e conecta a API containerizada por `jdbc:postgresql://postgres:5432/...`. Antes de usar um ambiente persistente ou compartilhado, homologue uma tag imutável ou digest. O schema PostgreSQL usa `UUID` nativo para identificadores, `jsonb` para patologias e `timestamptz` (`TIMESTAMP WITH TIME ZONE`) para instantes absolutos de agendamento e auditoria. As migrations são executadas pelo Flyway `11.14.1`.
 
 Os profiles `homo` e `prod` carregam somente `classpath:db/migration`. O profile `test`, ativado por padrão no Compose, também habilita deliberadamente os dados de desenvolvimento em:
 
@@ -89,7 +90,7 @@ Os profiles `homo` e `prod` carregam somente `classpath:db/migration`. O profile
 classpath:db/migration,classpath:db/seed/dev
 ```
 
-Fora do Compose, o profile `test` também inclui as seeds por padrão; use `AGENDA_FLYWAY_LOCATIONS=classpath:db/migration` para suprimi-las. As migrations até `V008__create_table_scheduling.sql` criam o schema e a antiga tabela de agendamentos; a `V009` renomeia a estrutura para `APPOINTMENT`. A seed repetível histórica `R__008_seed_scheduling.sql` conserva o nome por compatibilidade de nomenclatura, embora opere sobre `APPOINTMENT`.
+Fora do Compose, o profile `test` também inclui as seeds por padrão; use `AGENDA_FLYWAY_LOCATIONS=classpath:db/migration` para suprimi-las. O schema novo é criado diretamente pelo baseline `V001__create_current_schema.sql`, e as cinco seeds repetíveis ficam em `classpath:db/seed/dev`.
 
 > **Atenção na migração:** o volume e os dados do MySQL anterior não são convertidos nem importados automaticamente. `postgresql_data` é um armazenamento separado. Dados que precisem ser preservados exigem um processo explícito de exportação, transformação e importação para PostgreSQL antes da troca definitiva.
 
