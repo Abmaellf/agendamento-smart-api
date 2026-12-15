@@ -59,7 +59,7 @@ Todo registro de negócio deve possuir `tenantId`, `createdAt` e `updatedAt`; co
 | `EM_ATENDIMENTO` | `ATENDENDO` | usar o estado canônico |
 | `CONCLUIDO` | `FINALIZADO` | usar o estado canônico |
 
-O nome anterior permanece apenas no histórico imutável do Flyway (`V008__create_table_scheduling.sql` e `R__008_seed_scheduling.sql`); a `V009` faz a transição compatível para `APPOINTMENT`. Código e contratos correntes usam `Appointment`.
+O nome anterior pertence apenas ao registro histórico da evolução do produto; o baseline atual cria diretamente `APPOINTMENT` e as seeds atuais usam o vocabulário `Appointment`. Código e contratos correntes usam `Appointment`.
 
 ## Perfis e permissões
 
