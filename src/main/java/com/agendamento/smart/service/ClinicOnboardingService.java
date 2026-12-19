@@ -61,6 +61,7 @@ public class ClinicOnboardingService {
         matrix.setClinic(clinic);
         matrix.setTenantId(clinic.getId());
         matrix.setName(request.matrix().name().trim());
+        matrix.setCode("001");
         matrix.setTimeZone(request.matrix().timeZone().trim());
         matrix.setStatus(StatusUnit.ATIVO);
         matrix.setType(TypeUnit.MATRIZ);

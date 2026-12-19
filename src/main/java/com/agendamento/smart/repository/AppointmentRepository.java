@@ -36,6 +36,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     Optional<Appointment> findByClinicIdAndIdempotencyKey(UUID clinicId, String idempotencyKey);
 
+    List<Appointment> findAllByPackageContractIdOrderByStartsAtAsc(UUID packageContractId);
+
     List<Appointment> findAllByClinicIdAndStartsAtIsNotNull(UUID clinicId);
 
     long countByStatusAndStartsAtLessThanEqual(AppointmentStatus status, Instant cutoff);

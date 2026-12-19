@@ -29,6 +29,7 @@ public class ServicePackageDefinition {
     @Column(name = "total_sessions", nullable = false) private Integer totalSessions;
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2) private BigDecimal totalPrice;
     @Column(nullable = false) private boolean active = true;
+    @Column(name = "allow_week_day_edit", nullable = false) private boolean allowWeekDayEdit;
     @ElementCollection(fetch = FetchType.EAGER) @CollectionTable(name = "SERVICE_PACKAGE_WEEK_DAY", joinColumns = @JoinColumn(name = "service_package_id")) @Enumerated(EnumType.STRING) @Column(name = "week_day", nullable = false)
     private Set<PackageWeekDay> weekDays = new LinkedHashSet<>();
     @CreationTimestamp @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;

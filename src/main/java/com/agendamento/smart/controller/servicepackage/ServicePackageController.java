@@ -24,8 +24,9 @@ public class ServicePackageController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ServicePackageResponse> create(@AuthenticationPrincipal User user, @Valid @RequestBody ServicePackageRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(user, request));
+    public ResponseEntity<ServicePackageResponse> create(@AuthenticationPrincipal User user, @Valid @RequestBody ServicePackageRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(user, request, key));
     }
 
     @GetMapping

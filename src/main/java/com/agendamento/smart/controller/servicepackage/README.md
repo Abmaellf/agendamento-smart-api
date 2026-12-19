@@ -9,3 +9,15 @@ A clínica é sempre derivada do principal autenticado. A leitura do catálogo �
 - `PATCH /api/service-packages/{id}/status` ativa ou desativa sem remoção física (`ROLE_ADMIN`).
 
 Não há `DELETE`. Em uma definição com futuros vínculos de agendamento, a SPEC 02 fará o serviço devolver `PACKAGE_IMMUTABLE` (409) para edição e situação.
+
+O `GET` também retorna `unitCode` e `allowWeekDayEdit`. Para `USER`, lista
+somente pacotes ativos e elegíveis: dias úteis não vazios e distintos, com
+sessões suficientes. Pacote legado inválido continua consultável pelo catálogo
+administrativo e não pode ser contratado.
+
+A resposta do `POST` mantém os campos de origem e inclui `replicatedPackages`.
+O corpo aceita `allowWeekDayEdit` e `replicateToUnitIds`; destinos só são aceitos
+na criação. Uma chave `Idempotency-Key` associa o usuário, clínica e conteúdo
+canônico. Reenvio igual devolve os mesmos IDs; reuso com outro conteúdo retorna
+`PACKAGE_IDEMPOTENCY_CONFLICT` (409). Destinos inválidos são recusados antes
+de gravar e a transação reverte qualquer falha parcial.

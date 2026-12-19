@@ -13,6 +13,7 @@ import com.agendamento.smart.model.unit.ClinicUnit;
 import com.agendamento.smart.model.user.User;
 import com.agendamento.smart.model.user.UserRole;
 import com.agendamento.smart.repository.PackageAppointmentContractRepository;
+import com.agendamento.smart.repository.ClinicRepository;
 import com.agendamento.smart.repository.PatientRepository;
 import com.agendamento.smart.repository.ServicePackageRepository;
 import com.agendamento.smart.service.UnitScopeService;
@@ -47,6 +48,7 @@ class PackageAppointmentServiceTest {
     @Mock private AppointmentService appointmentService;
     @Mock private PatientRepository patientRepository;
     @Mock private UnitScopeService unitScopeService;
+    @Mock private ClinicRepository clinicRepository;
     @InjectMocks private PackageAppointmentService service;
 
     @Test
@@ -111,7 +113,6 @@ class PackageAppointmentServiceTest {
     void confirmRejectsAnIncompatiblePatientBeforePersistence() {
         Fixture fixture = fixture(UserRole.ADMIN, fixtureUnitId());
         ClinicUnit otherUnit = unit(fixture.clinic(), "Outra unidade");
-        fixture.patient().setUnits(new LinkedHashSet<>(Set.of(otherUnit)));
         when(contractRepository.findByClinicIdAndIdempotencyKey(fixture.clinic().getId(), "key"))
                 .thenReturn(Optional.empty());
         when(unitScopeService.allowedUnits(fixture.user())).thenReturn(List.of(fixture.unit()));
@@ -119,10 +120,41 @@ class PackageAppointmentServiceTest {
                 .thenReturn(Optional.of(fixture.definition()));
         when(patientRepository.findByIdAndClinicIdWithUnits(fixture.patient().getId(), fixture.clinic().getId()))
                 .thenReturn(Optional.of(fixture.patient()));
+        String fingerprint = service.preview(fixture.request(), fixture.user()).fingerprint();
+        fixture.patient().setUnits(new LinkedHashSet<>(Set.of(otherUnit)));
+        when(clinicRepository.findByIdForUpdate(fixture.clinic().getId()))
+                .thenReturn(Optional.of(fixture.clinic()));
+        when(packageRepository.findByIdAndClinicIdForUpdate(fixture.definition().getId(), fixture.clinic().getId()))
+                .thenReturn(Optional.of(fixture.definition()));
 
-        assertThatThrownBy(() -> service.confirm(fixture.request(), fixture.user(), "key", null))
-                .isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> service.confirm(fixture.request(), fixture.user(), "key", fingerprint))
+                .isInstanceOfSatisfying(DomainException.class,
+                        exception -> assertThat(exception.getCode()).isEqualTo("TENANT_RESOURCE_NOT_FOUND"));
 
+        verify(contractRepository, never()).saveAndFlush(any(PackageAppointmentContract.class));
+        verify(appointmentService, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void confirmationRejectsPreviewWhenPolicyChangedBeforePackageLock() {
+        Fixture fixture = fixture(UserRole.ADMIN, fixtureUnitId());
+        when(unitScopeService.allowedUnits(fixture.user())).thenReturn(List.of(fixture.unit()));
+        when(packageRepository.findByIdAndClinicId(fixture.definition().getId(), fixture.clinic().getId()))
+                .thenReturn(Optional.of(fixture.definition()));
+        when(patientRepository.findByIdAndClinicIdWithUnits(fixture.patient().getId(), fixture.clinic().getId()))
+                .thenReturn(Optional.of(fixture.patient()));
+        String originalFingerprint = service.preview(fixture.request(), fixture.user()).fingerprint();
+        fixture.definition().setAllowWeekDayEdit(true);
+        when(contractRepository.findByClinicIdAndIdempotencyKey(fixture.clinic().getId(), "key"))
+                .thenReturn(Optional.empty());
+        when(clinicRepository.findByIdForUpdate(fixture.clinic().getId()))
+                .thenReturn(Optional.of(fixture.clinic()));
+        when(packageRepository.findByIdAndClinicIdForUpdate(fixture.definition().getId(), fixture.clinic().getId()))
+                .thenReturn(Optional.of(fixture.definition()));
+
+        assertThatThrownBy(() -> service.confirm(fixture.request(), fixture.user(), "key", originalFingerprint))
+                .isInstanceOfSatisfying(DomainException.class,
+                        exception -> assertThat(exception.getCode()).isEqualTo("STALE_PACKAGE_PREVIEW"));
         verify(contractRepository, never()).saveAndFlush(any(PackageAppointmentContract.class));
         verify(appointmentService, never()).create(any(), any(), any());
     }
@@ -154,6 +186,7 @@ class PackageAppointmentServiceTest {
         definition.setTotalSessions(1);
         definition.setTotalPrice(new BigDecimal("125.00"));
         definition.setActive(true);
+        definition.setWeekDays(new LinkedHashSet<>(Set.of(PackageWeekDay.MONDAY)));
         Patient patient = new Patient();
         patient.setId(UUID.randomUUID());
         patient.setClinic(clinic);

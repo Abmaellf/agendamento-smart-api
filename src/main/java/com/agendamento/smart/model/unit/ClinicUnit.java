@@ -38,6 +38,9 @@ public class ClinicUnit {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "code", nullable = false, length = 32, insertable = false, updatable = false)
+    private String code;
+
     @Column(name = "time_zone", nullable = false)
     private String timeZone;
 

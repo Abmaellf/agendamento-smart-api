@@ -1,13 +1,17 @@
 package com.agendamento.smart.service;
 
 import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+import com.agendamento.smart.repository.PackageAppointmentContractRepository;
 
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class ServicePackageUsageService {
-    /** A SPEC 02 substituirá esta fronteira por consulta ao vínculo de agendamento de pacote. */
+    private final PackageAppointmentContractRepository contracts;
+
     public boolean hasPackageAppointments(UUID servicePackageId) {
-        return false;
+        return contracts.existsByPackageDefinitionId(servicePackageId);
     }
 }
