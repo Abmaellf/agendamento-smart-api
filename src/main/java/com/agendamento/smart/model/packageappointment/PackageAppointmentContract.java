@@ -36,6 +36,13 @@ public class PackageAppointmentContract {
     @Column(name = "effective_first_date", nullable = false) private LocalDate effectiveFirstDate;
     @Column(name = "effective_last_date", nullable = false) private LocalDate effectiveLastDate;
     @Column(name = "idempotency_key", nullable = false, length = 120) private String idempotencyKey;
+    @Column(name = "source_description", length = 2000) private String sourceDescription;
+    @Column(name = "source_allow_week_day_edit") private Boolean sourceAllowWeekDayEdit;
+    @Column(name = "preview_fingerprint", length = 64) private String previewFingerprint;
+    @Column(name = "request_hash", length = 64) private String requestHash;
+    @Column(name = "preview_json") private String previewJson;
+    @ElementCollection(fetch = FetchType.EAGER) @CollectionTable(name = "PACKAGE_CONTRACT_CONFIGURED_WEEK_DAY", joinColumns = @JoinColumn(name = "contract_id")) @Enumerated(EnumType.STRING) @Column(name = "week_day", nullable = false)
+    private Set<PackageWeekDay> configuredWeekDays = new LinkedHashSet<>();
     @ElementCollection(fetch = FetchType.EAGER) @CollectionTable(name = "PACKAGE_CONTRACT_WEEK_DAY", joinColumns = @JoinColumn(name = "contract_id")) @Enumerated(EnumType.STRING) @Column(name = "week_day", nullable = false) private Set<PackageWeekDay> effectiveWeekDays = new LinkedHashSet<>();
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 }

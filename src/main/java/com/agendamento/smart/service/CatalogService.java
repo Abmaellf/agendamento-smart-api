@@ -63,7 +63,7 @@ public class CatalogService {
     public List<UnitOptionResponse> units(User user) {
         return unitScopeService.allowedUnits(user).stream()
                 .map(unit -> new UnitOptionResponse(
-                        unit.getId(), unit.getName(), unit.getTenantId(), unit.getTimeZone()))
+                        unit.getId(), unit.getName(), unit.getTenantId(), unit.getTimeZone(), unit.getCode()))
                 .toList();
     }
 
